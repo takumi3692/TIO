@@ -69,6 +69,7 @@
     <Compile Include="Assets\Script\Network\NetworkManager.cs" />
     <Compile Include="Assets\Script\Network\NetworkItemSync.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerJumpingState.cs" />
+    <Compile Include="Assets\Script\Network\BaseDepartureInteractable.cs" />
     <Compile Include="Assets\触らない\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerFallState.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerSwimmingState.cs" />
@@ -79,8 +80,10 @@
     <Compile Include="Assets\Script\Enemy\EnemyAIController.cs" />
     <Compile Include="Assets\Script\Item\WeaponItem.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerLedgeGrabState.cs" />
+    <Compile Include="Assets\Script\Network\NetworkEnemy.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\InputManager.cs" />
     <Compile Include="Assets\LabAsset\scripts\spawnFish.cs" />
+    <Compile Include="Assets\Script\Network\NetworkDoor.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\PlayerBaseState.cs" />
     <Compile Include="Assets\LabAsset\scripts\fishMovement.cs" />
     <Compile Include="Assets\Script\Player\PlayerAnimationController.cs" />
@@ -89,7 +92,9 @@
     <Compile Include="Assets\Script\Player\WeaponAttack.cs" />
     <Compile Include="Assets\Script\Network\DeliveryZone.cs" />
     <Compile Include="Assets\Script\MapObjects\AbyssKillZone.cs" />
+    <Compile Include="Assets\Script\Network\NetworkShutterLever.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\IInputManager.cs" />
+    <Compile Include="Assets\Script\Network\NetworkPlayerHealth.cs" />
     <Compile Include="Assets\Script\ItemNetwork\NetworkPickupItem.cs" />
     <Compile Include="Assets\Script\Network\TreasureItem.cs" />
     <Compile Include="Assets\Script\Item\ThrownItem.cs" />
@@ -106,6 +111,7 @@
     <Compile Include="Assets\Script\Item\PickupItem.cs" />
     <Compile Include="Assets\Script\Player\PlayerPickup.cs" />
     <Compile Include="Assets\Script\MapObjects\DoorController.cs" />
+    <Compile Include="Assets\Script\Network\NetworkCombatSync.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerCrouchingState.cs" />
     <Compile Include="Assets\Script\Network\StageGameManager.cs" />
     <Compile Include="Assets\Script\Player\PlayerHealth.cs" />

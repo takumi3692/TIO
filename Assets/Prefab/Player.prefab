@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 4231910257056942718}
   - component: {fileID: 7842804885407639306}
   - component: {fileID: 3839573213166498865}
+  - component: {fileID: -7865433877694675105}
+  - component: {fileID: 779742101413702011}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -57,6 +59,8 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 7842804885407639306}
   - {fileID: 3839573213166498865}
+  - {fileID: -7865433877694675105}
+  - {fileID: 779742101413702011}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &7842804885407639306
 MonoBehaviour:
@@ -90,6 +94,33 @@ MonoBehaviour:
   - {fileID: 6229143347362827992}
   - {fileID: 8198190507275499685}
   localOnlyComponents: []
+--- !u!114 &-7865433877694675105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137495406704343290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f4c8641ce517a146ba262e3ae7b5c9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkCombatSync
+--- !u!114 &779742101413702011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137495406704343290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4fd2323849bac840890237a23ac26ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayerHealth
+  _SyncedHealth: 0
+  _SyncedIsDowned:
+    RawValue: 0
 --- !u!1 &649699829723311052
 GameObject:
   m_ObjectHideFlags: 0

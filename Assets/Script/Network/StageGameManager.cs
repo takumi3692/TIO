@@ -18,11 +18,15 @@ public class StageGameManager : NetworkBehaviour
 
     public static StageGameManager Instance { get; private set; }
 
-    [Header("ゲームルール設定")]
+    [Header("ゲームルール設定（1日ごとの目標判定）")]
     [SerializeField] private float dayTimeLimit = 180f;
-    [SerializeField] private int initialQuota = 300;
-    [SerializeField] private int quotaIncrease = 200;
-    [SerializeField] private int daysPerQuota = 3;
+    [SerializeField] private int initialQuota = 300;           // 1日目の目標スコア
+    [SerializeField] private int quotaIncrease = 200;          // 2日目以降の基本増加量
+    [Tooltip("日ごとに個別の目標スコアを指定したい場合はここに登録（空欄なら自動計算）")]
+    [SerializeField] private List<int> customDailyQuotas = new List<int>();
+
+    [Header("クリア後の遷移先シーン番号（3=4,Base(ショップ) / 5=6,Result）")]
+    [SerializeField] private int clearNextSceneIndex = NetworkManager.BASE_SCENE_INDEX;
 
     [Header("翌日へ持ち越すアイテムのプレハブ登録")]
     [SerializeField] private List<RestorableItemEntry> restorableItems = new List<RestorableItemEntry>();
@@ -37,7 +41,7 @@ public class StageGameManager : NetworkBehaviour
     [Networked] public int SyncedDay { get; set; }
     [Networked] public int SyncedQuota { get; set; }
     [Networked] public int SyncedDelivered { get; set; }
-    [Networked] public int SyncedDaysLeftInCycle { get; set; }
+    [Networked] public int SyncedTeamCredits { get; set; }
     [Networked] public NetworkBool IsDayEnded { get; set; }
 
     private bool _isSpawned = false;
@@ -55,29 +59,40 @@ public class StageGameManager : NetworkBehaviour
 
         if (HasStateAuthority)
         {
-            if (GameProgressData.CurrentDay == 1 && GameProgressData.DeliveredAmount == 0 && GameProgressData.DaysRemainingInCycle == GameProgressData.DaysPerQuota)
+            int day1Quota = GetQuotaForDay(1);
+
+            if (GameProgressData.CurrentDay == 1 && GameProgressData.TeamCredits == 0 && GameProgressData.DeliveredAmount == 0)
             {
-                GameProgressData.ResetNewGame(initialQuota, daysPerQuota);
+                GameProgressData.ResetNewGame(day1Quota);
             }
 
             GameProgressData.BeginDay();
 
             RemainingTime = dayTimeLimit;
             SyncedDay = GameProgressData.CurrentDay;
-            SyncedQuota = GameProgressData.CurrentQuota;
+            SyncedQuota = GetQuotaForDay(SyncedDay);
             SyncedDelivered = GameProgressData.DeliveredAmount;
-            SyncedDaysLeftInCycle = GameProgressData.DaysRemainingInCycle;
+            SyncedTeamCredits = GameProgressData.TeamCredits;
             IsDayEnded = false;
 
             BroadcastProgressToAll();
         }
     }
 
+    private int GetQuotaForDay(int day)
+    {
+        int index = day - 1;
+        if (customDailyQuotas != null && index >= 0 && index < customDailyQuotas.Count && customDailyQuotas[index] > 0)
+        {
+            return customDailyQuotas[index];
+        }
+        return initialQuota + Mathf.Max(0, index) * quotaIncrease;
+    }
+
     public override void FixedUpdateNetwork()
     {
         if (!_isSpawned || !HasStateAuthority || IsDayEnded) return;
 
-        // 持ち越しアイテムの復元（スポーン済みのプレイヤーに配る）
         RestoreSurvivingPlayersItemsIfNeeded();
 
         RemainingTime -= Runner.DeltaTime;
@@ -102,12 +117,12 @@ public class StageGameManager : NetworkBehaviour
 
         if (dayAndQuotaText != null)
         {
-            dayAndQuotaText.text = $"Day {SyncedDay} (判定まであと{SyncedDaysLeftInCycle}日) | チーム納品: {SyncedDelivered} / {SyncedQuota}";
+            dayAndQuotaText.text = $"Day {SyncedDay}  |  目標スコア: {SyncedDelivered} / {SyncedQuota}";
         }
     }
 
     /// <summary>
-    /// チーム共通の納品額に加算する（ホスト専用）
+    /// チーム共通の納品スコアと所持金に加算する（ホスト専用）
     /// </summary>
     public void AddTeamScore(int amount)
     {
@@ -115,6 +130,7 @@ public class StageGameManager : NetworkBehaviour
 
         GameProgressData.AddDeliveredValue(amount);
         SyncedDelivered = GameProgressData.DeliveredAmount;
+        SyncedTeamCredits = GameProgressData.TeamCredits;
         BroadcastProgressToAll();
     }
 
@@ -138,28 +154,24 @@ public class StageGameManager : NetworkBehaviour
 
             int playerId = playerNetObj.InputAuthority.PlayerId;
             PlayerHealth health = playerSetup.GetComponentInChildren<PlayerHealth>(true);
-            bool alreadyDead = (health != null && health.IsDead);
+            bool alreadyDeadOrDowned = (health != null && (health.IsDead || health.IsDowned));
             bool isInsideVehicle = ReturnVehicleZone.Instance != null && ReturnVehicleZone.Instance.IsPlayerInside(playerSetup);
 
-            if (!alreadyDead && isInsideVehicle)
+            if (!alreadyDeadOrDowned && isInsideVehicle)
             {
-                // 【生還】持っているアイテムをそのまま翌日へ保持する
                 survivorCount++;
                 List<string> heldKeys = ExtractPlayerItemKeys(playerSetup);
                 GameProgressData.SetPlayerSavedItems(playerId, heldKeys);
-                Debug.Log($"[生還] Player {playerId} 生還！保持アイテム数: {heldKeys.Count}");
             }
             else
             {
-                // 【死亡＆ロスト】乗車エリア外なら即死させ、所持アイテムをすべて消去（ロスト）する
                 GameProgressData.ClearPlayerSavedItems(playerId);
                 DestroyPlayerHeldItems(playerSetup);
 
-                if (!alreadyDead)
+                if (!alreadyDeadOrDowned)
                 {
                     RPC_KillLeftBehindPlayer(playerNetObj.Id);
                 }
-                Debug.Log($"[死亡・ロスト] Player {playerId} は乗車エリア外のため死亡しアイテムをロストしました");
             }
         }
 
@@ -260,7 +272,6 @@ public class StageGameManager : NetworkBehaviour
         if (Runner.TryFindObject(playerId, out NetworkObject playerNetObj) &&
             Runner.TryFindObject(itemId, out NetworkObject itemNetObj))
         {
-            // そのプレイヤーの操作端末（オーナー）だけでインベントリへ追加（NetworkItemSyncが自動で全員へ同期する）
             if (!playerNetObj.HasInputAuthority) return;
 
             PlayerInventory inv = playerNetObj.GetComponentInChildren<PlayerInventory>(true);
@@ -305,32 +316,32 @@ public class StageGameManager : NetworkBehaviour
             yield break;
         }
 
-        bool isContinue = GameProgressData.AdvanceDayAndCheckQuota(quotaIncrease);
+        int nextDayQuota = GetQuotaForDay(GameProgressData.CurrentDay + 1);
+        bool isCleared = GameProgressData.AdvanceDayAndCheckQuota(nextDayQuota);
 
-        // シーン遷移前に最新のチーム進捗を参加者全員へ確実に同期する
         BroadcastProgressToAll();
         yield return new WaitForSeconds(0.2f);
 
-        if (!isContinue)
+        if (!isCleared)
         {
+            // 目標スコア未達 -> 即ゲームオーバー
             NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.GAMEOVER_SCENE_INDEX);
         }
         else
         {
-            NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.RESULT_SCENE_INDEX);
+            // 目標スコア達成 -> ショップ（4,Base）またはリザルト（6,Result）へ遷移
+            NetworkManager.Instance.LoadSceneWithLoadingScreen(clearNextSceneIndex);
         }
     }
 
-    private void BroadcastProgressToAll()
+    public void BroadcastProgressToAll()
     {
         RPC_SyncProgressData(
             GameProgressData.CurrentDay,
             GameProgressData.CurrentQuota,
             GameProgressData.DeliveredAmount,
             GameProgressData.LastDayEarned,
-            GameProgressData.DaysPerQuota,
-            GameProgressData.DaysRemainingInCycle,
-            GameProgressData.WasQuotaCheckDay,
+            GameProgressData.TeamCredits,
             GameProgressData.PreviousQuota,
             GameProgressData.PreviousDelivered,
             GameProgressData.LastEndReason
@@ -340,13 +351,11 @@ public class StageGameManager : NetworkBehaviour
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_SyncProgressData(
         int day, int quota, int delivered, int lastEarned,
-        int daysPerQuota, int daysRemaining, bool wasQuotaCheck,
-        int prevQuota, int prevDelivered, string endReason)
+        int teamCredits, int prevQuota, int prevDelivered, string endReason)
     {
         GameProgressData.ApplySyncedState(
             day, quota, delivered, lastEarned,
-            daysPerQuota, daysRemaining, wasQuotaCheck,
-            prevQuota, prevDelivered, endReason
+            teamCredits, prevQuota, prevDelivered, endReason
         );
     }
 }

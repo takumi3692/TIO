@@ -4,13 +4,16 @@ using UnityEngine.UI;
 
 public class ResultAndGameOverUI : MonoBehaviour
 {
-    [Header("画面モード設定（Result画面ならfalse、GameOver画面ならtrue）")]
+    [Header("画面モード設定（Result/Shop画面ならfalse、GameOver画面ならtrue）")]
     [SerializeField] private bool isGameOverScreen = false;
+
+    [Header("次へ進むボタンの遷移先シーン番号（4=5,Stage(次の日) / 3=4,Base(ショップ)）")]
+    [SerializeField] private int nextSceneIndex = NetworkManager.STAGE_SCENE_INDEX;
 
     [Header("UI要素")]
     [SerializeField] private TMP_Text resultSummaryText;
-    [SerializeField] private Button nextDayButton;
-    [SerializeField] private Button returnToTitleButton;
+    [SerializeField] private Button nextDayButton;        // ショップへ / 次の日へボタン（ホストのみ有効）
+    [SerializeField] private Button returnToTitleButton;  // タイトルへ戻るボタン
 
     private void Start()
     {
@@ -33,29 +36,22 @@ public class ResultAndGameOverUI : MonoBehaviour
                     $"GAME OVER\n\n" +
                     reasonLine +
                     $"到達日数: Day {GameProgressData.CurrentDay}\n" +
-                    $"チーム最終納品額: {GameProgressData.DeliveredAmount} / 目標 {GameProgressData.CurrentQuota}";
-            }
-            else if (GameProgressData.WasQuotaCheckDay)
-            {
-                resultSummaryText.text =
-                    $"チームノルマ達成！クリア！\n\n" +
-                    $"達成納品額: {GameProgressData.PreviousDelivered} / {GameProgressData.PreviousQuota}\n" +
-                    $"次の目標（Day {GameProgressData.CurrentDay}〜）: {GameProgressData.CurrentQuota}";
+                    $"最終スコア: {GameProgressData.DeliveredAmount} / 目標 {GameProgressData.CurrentQuota}";
             }
             else
             {
                 resultSummaryText.text =
-                    $"Day {GameProgressData.CurrentDay - 1} 帰還成功！\n\n" +
-                    $"本日のチーム獲得額: +{GameProgressData.LastDayEarned}\n" +
-                    $"チーム累計納品額: {GameProgressData.DeliveredAmount} / 目標 {GameProgressData.CurrentQuota}\n" +
-                    $"ノルマ判定日まであと {GameProgressData.DaysRemainingInCycle} 日";
+                    $"Day {GameProgressData.CurrentDay - 1} クリア！\n\n" +
+                    $"達成スコア: {GameProgressData.PreviousDelivered} / 目標 {GameProgressData.PreviousQuota}\n" +
+                    $"現在のチーム所持金: {GameProgressData.TeamCredits}\n" +
+                    $"次の目標（Day {GameProgressData.CurrentDay}）: {GameProgressData.CurrentQuota}";
             }
         }
 
         if (nextDayButton != null)
         {
             nextDayButton.gameObject.SetActive(!isGameOverScreen && isHost);
-            nextDayButton.onClick.AddListener(OnClickNextDay);
+            nextDayButton.onClick.AddListener(OnClickNextScene);
         }
 
         if (returnToTitleButton != null)
@@ -64,10 +60,10 @@ public class ResultAndGameOverUI : MonoBehaviour
         }
     }
 
-    private void OnClickNextDay()
+    private void OnClickNextScene()
     {
         nextDayButton.interactable = false;
-        NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.STAGE_SCENE_INDEX);
+        NetworkManager.Instance.LoadSceneWithLoadingScreen(nextSceneIndex);
     }
 
     private async void OnClickReturnToTitle()

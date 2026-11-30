@@ -8,12 +8,10 @@ public static class GameProgressData
     public static int DeliveredAmount { get; private set; } = 0;
     public static int LastDayEarned { get; private set; } = 0;
 
-    // 何日ごとにノルマ判定を行うか（3なら3日ごとにチーム合計額で判定）
-    public static int DaysPerQuota { get; private set; } = 3;
-    public static int DaysRemainingInCycle { get; private set; } = 3;
+    // チーム共有の所持金（ショップでの購入に使用可能）
+    public static int TeamCredits { get; private set; } = 0;
 
     // リザルト・ゲームオーバー表示用
-    public static bool WasQuotaCheckDay { get; private set; } = false;
     public static int PreviousQuota { get; private set; } = 300;
     public static int PreviousDelivered { get; private set; } = 0;
     public static string LastEndReason { get; private set; } = "";
@@ -21,15 +19,13 @@ public static class GameProgressData
     // 生還したプレイヤーの持ち越しアイテム（PlayerId -> アイテムキー一覧）
     private static readonly Dictionary<int, List<string>> _savedInventories = new Dictionary<int, List<string>>();
 
-    public static void ResetNewGame(int initialQuota = 300, int daysPerQuota = 3)
+    public static void ResetNewGame(int initialQuota = 300)
     {
         CurrentDay = 1;
         CurrentQuota = initialQuota;
         DeliveredAmount = 0;
         LastDayEarned = 0;
-        DaysPerQuota = Mathf.Max(1, daysPerQuota);
-        DaysRemainingInCycle = DaysPerQuota;
-        WasQuotaCheckDay = false;
+        TeamCredits = 0;
         PreviousQuota = initialQuota;
         PreviousDelivered = 0;
         LastEndReason = "";
@@ -38,6 +34,7 @@ public static class GameProgressData
 
     public static void BeginDay()
     {
+        DeliveredAmount = 0;
         LastDayEarned = 0;
         LastEndReason = "";
     }
@@ -46,6 +43,14 @@ public static class GameProgressData
     {
         DeliveredAmount += amount;
         LastDayEarned += amount;
+        TeamCredits += amount;
+    }
+
+    public static bool SpendTeamCredits(int cost)
+    {
+        if (cost < 0 || TeamCredits < cost) return false;
+        TeamCredits -= cost;
+        return true;
     }
 
     public static void SetPlayerSavedItems(int playerId, List<string> itemKeys)
@@ -73,16 +78,13 @@ public static class GameProgressData
     /// </summary>
     public static void ApplySyncedState(
         int day, int quota, int delivered, int lastEarned,
-        int daysPerQuota, int daysRemaining, bool wasQuotaCheck,
-        int prevQuota, int prevDelivered, string endReason)
+        int teamCredits, int prevQuota, int prevDelivered, string endReason)
     {
         CurrentDay = day;
         CurrentQuota = quota;
         DeliveredAmount = delivered;
         LastDayEarned = lastEarned;
-        DaysPerQuota = daysPerQuota;
-        DaysRemainingInCycle = daysRemaining;
-        WasQuotaCheckDay = wasQuotaCheck;
+        TeamCredits = teamCredits;
         PreviousQuota = prevQuota;
         PreviousDelivered = prevDelivered;
         LastEndReason = endReason;
@@ -94,35 +96,23 @@ public static class GameProgressData
     }
 
     /// <summary>
-    /// 1日終了時の進行判定。ゲーム続行なら true、ノルマ未達でゲームオーバーなら false を返す
+    /// 1日終了時の目標達成チェック。達成なら次の日へ進み true、未達ならゲームオーバーで false を返す
     /// </summary>
-    public static bool AdvanceDayAndCheckQuota(int quotaIncreasePerCycle = 200)
+    public static bool AdvanceDayAndCheckQuota(int nextDayQuota)
     {
         PreviousQuota = CurrentQuota;
         PreviousDelivered = DeliveredAmount;
-        DaysRemainingInCycle--;
 
-        if (DaysRemainingInCycle <= 0)
+        if (DeliveredAmount < CurrentQuota)
         {
-            WasQuotaCheckDay = true;
-
-            if (DeliveredAmount < CurrentQuota)
-            {
-                LastEndReason = $"チームの合計納品額が目標に届きませんでした ({DeliveredAmount} / {CurrentQuota})";
-                return false;
-            }
-
-            // チーム全員の合計でノルマ達成 -> 次のサイクルへ
-            DeliveredAmount = 0;
-            CurrentQuota += quotaIncreasePerCycle;
-            DaysRemainingInCycle = DaysPerQuota;
-        }
-        else
-        {
-            WasQuotaCheckDay = false;
+            LastEndReason = $"目標スコアに届きませんでした ({DeliveredAmount} / {CurrentQuota})";
+            return false;
         }
 
+        // 目標達成 -> 次の日へ進む（本日の納品カウントはリセットし、TeamCreditsはショップ用に保持）
+        DeliveredAmount = 0;
         CurrentDay++;
+        CurrentQuota = nextDayQuota;
         return true;
     }
 }
