@@ -12,24 +12,26 @@ public class StageGameManager : NetworkBehaviour
     [System.Serializable]
     public struct RestorableItemEntry
     {
-        public string itemKey;          // 例: "Scrap", "Bat"
-        public NetworkPrefabRef prefab; // 対応するプレハブ
+        public string itemKey;          // 例: "Bat"
+        public NetworkPrefabRef prefab; // 対応するプレハブ（例: BatPickup）
     }
 
     public static StageGameManager Instance { get; private set; }
 
     [Header("ゲームルール設定（1日ごとの目標判定）")]
     [SerializeField] private float dayTimeLimit = 180f;
-    [SerializeField] private int initialQuota = 300;           // 1日目の目標スコア
-    [SerializeField] private int quotaIncrease = 200;          // 2日目以降の基本増加量
-    [Tooltip("日ごとに個別の目標スコアを指定したい場合はここに登録（空欄なら自動計算）")]
+    [SerializeField] private int initialQuota = 300;
+    [SerializeField] private int quotaIncrease = 200;
     [SerializeField] private List<int> customDailyQuotas = new List<int>();
 
     [Header("クリア後の遷移先シーン番号（3=4,Base(ショップ) / 5=6,Result）")]
     [SerializeField] private int clearNextSceneIndex = NetworkManager.BASE_SCENE_INDEX;
 
-    [Header("翌日へ持ち越すアイテムのプレハブ登録")]
-    [SerializeField] private List<RestorableItemEntry> restorableItems = new List<RestorableItemEntry>();
+    [Header("購入済みアイテムのプレハブ登録")]
+    [SerializeField] private List<RestorableItemEntry> purchasableItemPrefabs = new List<RestorableItemEntry>();
+
+    [Header("未所持の購入アイテムが出現する指定場所（複数指定可）")]
+    [SerializeField] private Transform[] purchasedItemSpawnPoints;
 
     [Header("UI表示（任意）")]
     [SerializeField] private TMP_Text tmpTimerText;
@@ -45,7 +47,7 @@ public class StageGameManager : NetworkBehaviour
     [Networked] public NetworkBool IsDayEnded { get; set; }
 
     private bool _isSpawned = false;
-    private readonly HashSet<int> _restoredPlayerIds = new HashSet<int>();
+    private bool _hasSpawnedPurchasedItems = false;
 
     private void Awake()
     {
@@ -55,13 +57,13 @@ public class StageGameManager : NetworkBehaviour
     public override void Spawned()
     {
         _isSpawned = true;
-        _restoredPlayerIds.Clear();
+        _hasSpawnedPurchasedItems = false;
 
         if (HasStateAuthority)
         {
             int day1Quota = GetQuotaForDay(1);
 
-            if (GameProgressData.CurrentDay == 1 && GameProgressData.TeamCredits == 0 && GameProgressData.DeliveredAmount == 0)
+            if (GameProgressData.CurrentDay == 1 && GameProgressData.TeamCredits == 0 && GameProgressData.DeliveredAmount == 0 && GameProgressData.PurchasedItems.Count == 0)
             {
                 GameProgressData.ResetNewGame(day1Quota);
             }
@@ -93,7 +95,11 @@ public class StageGameManager : NetworkBehaviour
     {
         if (!_isSpawned || !HasStateAuthority || IsDayEnded) return;
 
-        RestoreSurvivingPlayersItemsIfNeeded();
+        // ステージ開始時（プレイヤー全員のスポーン完了後）に1回だけ購入済みアイテムを復元・配置する
+        if (!_hasSpawnedPurchasedItems)
+        {
+            TrySpawnAndRestorePurchasedItems();
+        }
 
         RemainingTime -= Runner.DeltaTime;
 
@@ -102,6 +108,78 @@ public class StageGameManager : NetworkBehaviour
             RemainingTime = 0f;
             EndDaySequence();
         }
+    }
+
+    private void TrySpawnAndRestorePurchasedItems()
+    {
+        NetworkPlayerSetup[] allPlayers = FindObjectsByType<NetworkPlayerSetup>(FindObjectsSortMode.None);
+        int activeCount = 0;
+        foreach (var _ in Runner.ActivePlayers) activeCount++;
+
+        // 全プレイヤーのスポーンが揃うまで待機
+        if (allPlayers.Length < activeCount) return;
+
+        _hasSpawnedPurchasedItems = true;
+
+        var records = GameProgressData.PurchasedItems;
+        if (records == null || records.Count == 0) return;
+
+        Dictionary<int, NetworkPlayerSetup> playerMap = new Dictionary<int, NetworkPlayerSetup>();
+        foreach (var p in allPlayers)
+        {
+            if (p.Object != null && p.Object.IsValid)
+            {
+                playerMap[p.Object.InputAuthority.PlayerId] = p;
+            }
+        }
+
+        int unheldSpawnIndex = 0;
+
+        foreach (var rec in records)
+        {
+            if (!TryGetPrefabForKey(rec.itemKey, out NetworkPrefabRef prefab)) continue;
+
+            // 1. 前の日に生還者が持っていたアイテム -> そのプレイヤーのインベントリへ直接復元
+            if (rec.holderPlayerId >= 0 && playerMap.TryGetValue(rec.holderPlayerId, out NetworkPlayerSetup ownerSetup))
+            {
+                NetworkObject spawnedItem = Runner.Spawn(prefab, ownerSetup.transform.position + Vector3.up * 50f, Quaternion.identity);
+                if (spawnedItem != null)
+                {
+                    RPC_GiveRestoredItemToOwner(ownerSetup.Object.Id, spawnedItem.Id);
+                }
+            }
+            // 2. 所持されていなかったアイテム（新規購入品・落とした品・死亡者所持品） -> 指定の場所にスポーン
+            else
+            {
+                (Vector3 pos, Quaternion rot) = GetPurchasedItemSpawnTransform(unheldSpawnIndex);
+                unheldSpawnIndex++;
+                Runner.Spawn(prefab, pos, rot);
+            }
+        }
+    }
+
+    private (Vector3, Quaternion) GetPurchasedItemSpawnTransform(int index)
+    {
+        if (purchasedItemSpawnPoints != null && purchasedItemSpawnPoints.Length > 0)
+        {
+            Transform pt = purchasedItemSpawnPoints[index % purchasedItemSpawnPoints.Length];
+            if (pt != null)
+            {
+                // 同じポイントに複数重なる場合は少し横にずらす
+                int stackOffset = index / purchasedItemSpawnPoints.Length;
+                Vector3 pos = pt.position + pt.right * (stackOffset * 0.6f);
+                return (pos, pt.rotation);
+            }
+        }
+
+        // 未設定時のフォールバック：帰還車エリアまたはスタート地点付近に出す
+        if (ReturnVehicleZone.Instance != null)
+        {
+            Vector3 basePos = ReturnVehicleZone.Instance.transform.position + Vector3.up * 0.5f;
+            return (basePos + new Vector3((index % 4) * 0.7f - 1.0f, 0f, (index / 4) * 0.7f), Quaternion.identity);
+        }
+
+        return (new Vector3(index * 0.8f, 1.0f, 0f), Quaternion.identity);
     }
 
     private void Update()
@@ -117,13 +195,10 @@ public class StageGameManager : NetworkBehaviour
 
         if (dayAndQuotaText != null)
         {
-            dayAndQuotaText.text = $"Day {SyncedDay}  |  目標スコア: {SyncedDelivered} / {SyncedQuota}";
+            dayAndQuotaText.text = $"Day {SyncedDay}  |  目標スコア: {SyncedDelivered} / {SyncedQuota}  |  所持金: {SyncedTeamCredits}";
         }
     }
 
-    /// <summary>
-    /// チーム共通の納品スコアと所持金に加算する（ホスト専用）
-    /// </summary>
     public void AddTeamScore(int amount)
     {
         if (!HasStateAuthority || IsDayEnded) return;
@@ -134,11 +209,6 @@ public class StageGameManager : NetworkBehaviour
         BroadcastProgressToAll();
     }
 
-    /// <summary>
-    /// 制限時間0になった瞬間の処理：
-    /// ・乗車エリア内の人：生還＆持っているアイテムをそのまま保持
-    /// ・乗車エリア外の人：死亡＆持っているアイテムをロスト
-    /// </summary>
     public void EndDaySequence()
     {
         if (!HasStateAuthority || IsDayEnded) return;
@@ -146,6 +216,7 @@ public class StageGameManager : NetworkBehaviour
 
         NetworkPlayerSetup[] allPlayers = FindObjectsByType<NetworkPlayerSetup>(FindObjectsSortMode.None);
         int survivorCount = 0;
+        Dictionary<int, List<string>> survivorHeldKeys = new Dictionary<int, List<string>>();
 
         foreach (var playerSetup in allPlayers)
         {
@@ -160,20 +231,16 @@ public class StageGameManager : NetworkBehaviour
             if (!alreadyDeadOrDowned && isInsideVehicle)
             {
                 survivorCount++;
-                List<string> heldKeys = ExtractPlayerItemKeys(playerSetup);
-                GameProgressData.SetPlayerSavedItems(playerId, heldKeys);
+                survivorHeldKeys[playerId] = ExtractPlayerItemKeys(playerSetup);
             }
-            else
+            else if (!alreadyDeadOrDowned)
             {
-                GameProgressData.ClearPlayerSavedItems(playerId);
-                DestroyPlayerHeldItems(playerSetup);
-
-                if (!alreadyDeadOrDowned)
-                {
-                    RPC_KillLeftBehindPlayer(playerNetObj.Id);
-                }
+                RPC_KillLeftBehindPlayer(playerNetObj.Id);
             }
         }
+
+        // 購入済み台帳を更新（生還者が持っていた購入品は所持継続、それ以外の購入品も未所持扱いで引き継ぎ）
+        GameProgressData.UpdateHoldersAfterStage(survivorHeldKeys);
 
         StartCoroutine(TransitionAfterDayEndRoutine(survivorCount));
     }
@@ -202,59 +269,15 @@ public class StageGameManager : NetworkBehaviour
 
     private string IdentifyItemKey(GameObject itemObj)
     {
-        TreasureItem treasure = itemObj.GetComponentInParent<TreasureItem>();
-        if (treasure != null) return treasure.ItemKey;
-
         WeaponItem weapon = itemObj.GetComponentInParent<WeaponItem>();
         if (weapon != null) return "Bat";
 
         return itemObj.name.Replace("(Clone)", "").Trim();
     }
 
-    private void DestroyPlayerHeldItems(NetworkPlayerSetup playerSetup)
-    {
-        NetworkPickupItem[] heldNetItems = playerSetup.GetComponentsInChildren<NetworkPickupItem>(true);
-        foreach (var netItem in heldNetItems)
-        {
-            if (netItem != null && netItem.Object != null && netItem.Object.IsValid)
-            {
-                netItem.Object.Runner.Despawn(netItem.Object);
-            }
-        }
-    }
-
-    private void RestoreSurvivingPlayersItemsIfNeeded()
-    {
-        if (restorableItems == null || restorableItems.Count == 0) return;
-
-        NetworkPlayerSetup[] allPlayers = FindObjectsByType<NetworkPlayerSetup>(FindObjectsSortMode.None);
-        foreach (var playerSetup in allPlayers)
-        {
-            if (playerSetup.Object == null || !playerSetup.Object.IsValid) continue;
-
-            int playerId = playerSetup.Object.InputAuthority.PlayerId;
-            if (_restoredPlayerIds.Contains(playerId)) continue;
-
-            _restoredPlayerIds.Add(playerId);
-            List<string> savedKeys = GameProgressData.ConsumePlayerSavedItems(playerId);
-
-            foreach (string key in savedKeys)
-            {
-                if (TryGetPrefabForKey(key, out NetworkPrefabRef prefab))
-                {
-                    NetworkObject spawnedItem = Runner.Spawn(prefab, playerSetup.transform.position + Vector3.up * 50f, Quaternion.identity);
-                    if (spawnedItem != null)
-                    {
-                        RPC_GiveRestoredItemToOwner(playerSetup.Object.Id, spawnedItem.Id);
-                    }
-                }
-            }
-        }
-    }
-
     private bool TryGetPrefabForKey(string key, out NetworkPrefabRef prefab)
     {
-        foreach (var entry in restorableItems)
+        foreach (var entry in purchasableItemPrefabs)
         {
             if (entry.itemKey == key && entry.prefab.IsValid)
             {
@@ -296,7 +319,7 @@ public class StageGameManager : NetworkBehaviour
 
             if (playerNetObj.HasInputAuthority && statusMessageText != null)
             {
-                statusMessageText.text = "時間切れ！帰りの車に乗り遅れたため死亡し、アイテムをロストしました...";
+                statusMessageText.text = "時間切れ！帰りの車に乗り遅れたため死亡しました...";
             }
         }
     }
@@ -324,12 +347,10 @@ public class StageGameManager : NetworkBehaviour
 
         if (!isCleared)
         {
-            // 目標スコア未達 -> 即ゲームオーバー
             NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.GAMEOVER_SCENE_INDEX);
         }
         else
         {
-            // 目標スコア達成 -> ショップ（4,Base）またはリザルト（6,Result）へ遷移
             NetworkManager.Instance.LoadSceneWithLoadingScreen(clearNextSceneIndex);
         }
     }
@@ -344,18 +365,23 @@ public class StageGameManager : NetworkBehaviour
             GameProgressData.TeamCredits,
             GameProgressData.PreviousQuota,
             GameProgressData.PreviousDelivered,
-            GameProgressData.LastEndReason
+            GameProgressData.LastEndReason,
+            GameProgressData.SerializePurchasedItems(),
+            GameProgressData.SerializeUpgrades()
         );
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_SyncProgressData(
         int day, int quota, int delivered, int lastEarned,
-        int teamCredits, int prevQuota, int prevDelivered, string endReason)
+        int teamCredits, int prevQuota, int prevDelivered, string endReason,
+        string purchasedItemsData, string upgradesData)
     {
         GameProgressData.ApplySyncedState(
             day, quota, delivered, lastEarned,
             teamCredits, prevQuota, prevDelivered, endReason
         );
+        GameProgressData.DeserializePurchasedItems(purchasedItemsData);
+        GameProgressData.DeserializeUpgrades(upgradesData);
     }
 }

@@ -32343,6 +32343,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 81985058969433749, guid: dfbd4a08780c0c84889eff8d74a62f16, type: 3}
+      propertyPath: value
+      value: 300
+      objectReference: {fileID: 0}
     - target: {fileID: 5021756525035177277, guid: dfbd4a08780c0c84889eff8d74a62f16, type: 3}
       propertyPath: m_Name
       value: Scrap
@@ -56697,13 +56701,8 @@ MonoBehaviour:
   quotaIncrease: 200
   customDailyQuotas: 
   clearNextSceneIndex: 5
-  restorableItems:
-  - itemKey: Scrap
-    prefab:
-      RawGuidValue: dfbd4a08780c0c84889eff8d74a62f16
-  - itemKey: Bat
-    prefab:
-      RawGuidValue: 66878d7325eb84040bf629fe3100cd8c
+  purchasableItemPrefabs: []
+  purchasedItemSpawnPoints: []
   tmpTimerText: {fileID: 1386028146}
   legacyTimerText: {fileID: 0}
   dayAndQuotaText: {fileID: 1521177800}

@@ -1103,6 +1103,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultAndGameOverUI
   isGameOverScreen: 0
+  nextSceneIndex: 8
   resultSummaryText: {fileID: 1720107390}
   nextDayButton: {fileID: 388556422}
   returnToTitleButton: {fileID: 704493427}

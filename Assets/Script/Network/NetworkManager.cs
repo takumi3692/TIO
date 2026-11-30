@@ -15,24 +15,21 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [Header("Network Prefabs")]
     [SerializeField] private NetworkPrefabRef playerPrefab;
 
-    // Build Settings の順番と一致させる定数
+    // Build Settings の順番と一致させる定数（ボス戦廃止・Index 8 をショップに設定）
     public const int TITLE_SCENE_INDEX = 0;    // 1,Title
     public const int LOBBY_SCENE_INDEX = 1;    // 2,Lobby
     public const int LOAD_SCENE_INDEX = 2;     // 3,Load
-    public const int BASE_SCENE_INDEX = 3;     // 4,Base
+    public const int BASE_SCENE_INDEX = 3;     // 4,Base（旧ベース）
     public const int STAGE_SCENE_INDEX = 4;    // 5,Stage
     public const int RESULT_SCENE_INDEX = 5;   // 6,Result
-    public const int BOSS_SCENE_INDEX = 6;     // 7,Boss
     public const int GAMEOVER_SCENE_INDEX = 7; // 8,Gameover
+    public const int SHOP_SCENE_INDEX = 8;     // 新ショップシーン（Index 8）
 
     public NetworkRunner Runner { get; private set; }
     private GameObject _runnerObject;
     private Dictionary<PlayerRef, NetworkObject> _spawnedCharacters = new Dictionary<PlayerRef, NetworkObject>();
 
-    // ロード画面を経由した後の「本当の行き先」を記憶する変数
     private int _nextTargetSceneIndex = -1;
-
-    // 今回のマッチで選ばれたスタート地点エリアと割り当て済み人数
     private SpawnArea _selectedSpawnArea;
     private int _spawnedPlayerCount = 0;
 
@@ -153,21 +150,15 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         await ResetRunnerAsync();
     }
 
-    /// <summary>
-    /// 【重要】3,Load シーンを経由して指定したシーンへ全員で移動する（ホスト専用）
-    /// 例: NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.BASE_SCENE_INDEX);
-    /// </summary>
     public void LoadSceneWithLoadingScreen(int targetSceneIndex)
     {
         if (Runner != null && Runner.IsServer)
         {
-            // ロビーからの出発時は途中参加を締め切る
             if (SceneManager.GetActiveScene().buildIndex == LOBBY_SCENE_INDEX)
             {
                 Runner.SessionInfo.IsOpen = false;
             }
 
-            // 本当の行き先を保存し、まずは全員で 3,Load (Index 2) へ移動する
             _nextTargetSceneIndex = targetSceneIndex;
             _spawnedCharacters.Clear();
             Runner.LoadScene(SceneRef.FromIndex(LOAD_SCENE_INDEX), LoadSceneMode.Single);
@@ -175,13 +166,12 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     }
 
     /// <summary>
-    /// プレイヤーキャラクターを出現させるべきプレイ用シーンかどうかを判定
+    /// プレイヤーキャラクターを出現させるプレイ用シーン（新ショップ Index 8 と 5,Stage Index 4）
     /// </summary>
     private bool IsGameplayScene(int buildIndex)
     {
-        return buildIndex == BASE_SCENE_INDEX ||
-               buildIndex == STAGE_SCENE_INDEX ||
-               buildIndex == BOSS_SCENE_INDEX;
+        return buildIndex == SHOP_SCENE_INDEX ||
+               buildIndex == STAGE_SCENE_INDEX;
     }
 
     #region INetworkRunnerCallbacks 実装
@@ -217,27 +207,22 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         int currentBuildIndex = SceneManager.GetActiveScene().buildIndex;
 
-        // 1. ロビー画面に到着した場合
         if (currentBuildIndex == LOBBY_SCENE_INDEX)
         {
             OnPlayerListChanged?.Invoke();
         }
-        // 2. ロード中継画面 (3,Load) に到着した場合
         else if (currentBuildIndex == LOAD_SCENE_INDEX)
         {
             if (runner.IsServer && _nextTargetSceneIndex >= 0)
             {
-                // ロード画面を確実に描画させてから、本番シーンの読み込みを開始する
                 StartCoroutine(ProceedToTargetSceneRoutine());
             }
         }
-        // 3. ゲームプレイ用シーン (Base / Stage / Boss) に到着した場合
         else if (runner.IsServer && IsGameplayScene(currentBuildIndex))
         {
             _spawnedCharacters.Clear();
             _spawnedPlayerCount = 0;
 
-            // シーン内の全SpawnAreaを取得し、ランダムに1つ決定する
             SpawnArea[] areas = FindObjectsByType<SpawnArea>(FindObjectsSortMode.None);
             _selectedSpawnArea = (areas.Length > 0)
                 ? areas[UnityEngine.Random.Range(0, areas.Length)]
@@ -257,7 +242,6 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private IEnumerator ProceedToTargetSceneRoutine()
     {
-        // ロード画面のUIが表示されるよう少し待機（0.5秒）
         yield return new WaitForSeconds(0.5f);
 
         int destination = _nextTargetSceneIndex;
@@ -312,7 +296,6 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         var data = new NetworkInputData();
 
-        // プレイ用シーンにいる時だけ操作入力を受け付ける（Load画面では動かない）
         if (IsGameplayScene(SceneManager.GetActiveScene().buildIndex))
         {
             if (Keyboard.current != null)
