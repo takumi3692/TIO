@@ -77,6 +77,7 @@
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\PlayerBaseState.cs" />
     <Compile Include="Assets\LabAsset\scripts\fishMovement.cs" />
     <Compile Include="Assets\Script\Player\PlayerAnimationController.cs" />
+    <Compile Include="Assets\Script\ScrapSpawner.cs" />
     <Compile Include="Assets\Script\MapObjects\ShutterLeverController.cs" />
     <Compile Include="Assets\Script\Network\SpawnArea.cs" />
     <Compile Include="Assets\Script\Player\WeaponAttack.cs" />
