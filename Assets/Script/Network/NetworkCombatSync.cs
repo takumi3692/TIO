@@ -9,8 +9,11 @@ public class NetworkCombatSync : NetworkBehaviour
     private PlayerInventory _inventory;
     private PlayerHealth _playerHealth;
 
-    private MethodInfo _swingMethod;
+    private FieldInfo _attackTypeField;
     private FieldInfo _weaponModelField;
+    private MethodInfo _batAttackMethod;
+    private MethodInfo _spearAttackMethod;
+    private MethodInfo _whipAttackMethod;
 
     private float _nextSwingSyncTime = 0f;
     private bool _isSpawned = false;
@@ -21,8 +24,11 @@ public class NetworkCombatSync : NetworkBehaviour
         _playerHealth = GetComponentInChildren<PlayerHealth>(true);
 
         BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
-        _swingMethod = typeof(WeaponItem).GetMethod("Swing", flags);
+        _attackTypeField = typeof(WeaponItem).GetField("attackType", flags);
         _weaponModelField = typeof(WeaponItem).GetField("weaponModel", flags);
+        _batAttackMethod = typeof(WeaponItem).GetMethod("BatAttack", flags);
+        _spearAttackMethod = typeof(WeaponItem).GetMethod("SpearAttack", flags);
+        _whipAttackMethod = typeof(WeaponItem).GetMethod("WhipAttack", flags);
     }
 
     public override void Spawned()
@@ -39,7 +45,6 @@ public class NetworkCombatSync : NetworkBehaviour
     {
         if (!_isSpawned || Object == null || !Object.IsValid) return;
 
-        // 自分のキャラでバット攻撃ボタンを押したとき、他プレイヤーへ振り下ろしモーションを同期
         if (HasInputAuthority && _inventory != null && Mouse.current != null)
         {
             if (_playerHealth == null || (!_playerHealth.IsDowned && !_playerHealth.IsDead))
@@ -47,7 +52,7 @@ public class NetworkCombatSync : NetworkBehaviour
                 if (Mouse.current.leftButton.wasPressedThisFrame && Time.time >= _nextSwingSyncTime)
                 {
                     WeaponItem weapon = _inventory.GetSelectedWeapon();
-                    if (weapon != null)
+                    if (weapon != null && !weapon.IsBroken)
                     {
                         _nextSwingSyncTime = Time.time + weapon.attackCooldown;
                         RPC_PlayWeaponSwing();
@@ -60,23 +65,34 @@ public class NetworkCombatSync : NetworkBehaviour
     [Rpc(RpcSources.InputAuthority, RpcTargets.All)]
     private void RPC_PlayWeaponSwing()
     {
-        // 自分の画面では WeaponAttack が既に振っているのでスキップ
         if (HasInputAuthority) return;
 
         if (_inventory == null) _inventory = GetComponentInChildren<PlayerInventory>(true);
         if (_inventory == null) return;
 
         WeaponItem weapon = _inventory.GetSelectedWeapon();
-        if (weapon != null && _swingMethod != null && _weaponModelField != null)
+        if (weapon == null || _weaponModelField == null) return;
+
+        Transform model = _weaponModelField.GetValue(weapon) as Transform;
+        if (model == null) return;
+
+        WeaponItem.AttackType type = (_attackTypeField != null)
+            ? (WeaponItem.AttackType)_attackTypeField.GetValue(weapon)
+            : WeaponItem.AttackType.Bat;
+
+        MethodInfo targetMethod = type switch
         {
-            Transform model = _weaponModelField.GetValue(weapon) as Transform;
-            if (model != null)
+            WeaponItem.AttackType.Spear => _spearAttackMethod,
+            WeaponItem.AttackType.Whip => _whipAttackMethod,
+            _ => _batAttackMethod
+        };
+
+        if (targetMethod != null)
+        {
+            IEnumerator routine = targetMethod.Invoke(weapon, new object[] { transform }) as IEnumerator;
+            if (routine != null)
             {
-                IEnumerator routine = _swingMethod.Invoke(weapon, null) as IEnumerator;
-                if (routine != null)
-                {
-                    weapon.StartCoroutine(routine);
-                }
+                weapon.StartCoroutine(routine);
             }
         }
     }
