@@ -1,3 +1,4 @@
+using System.Reflection;
 using Fusion;
 using UnityEngine;
 
@@ -12,7 +13,11 @@ public class NetworkPickupItem : NetworkBehaviour
 
     private Rigidbody _rb;
     private Component _floating;
+    private ThrownItem _thrownItem;
+    private FieldInfo _isBrokenField;
+
     private bool _isSpawned = false;
+    private bool _wasHeld = false;
 
     public bool IsReady => _isSpawned && Object != null && Object.IsValid;
 
@@ -20,21 +25,37 @@ public class NetworkPickupItem : NetworkBehaviour
     {
         _rb = GetComponent<Rigidbody>();
         _floating = GetComponent("FloatingPickup");
+        _thrownItem = GetComponent<ThrownItem>();
+
+        if (_thrownItem != null)
+        {
+            _isBrokenField = typeof(ThrownItem).GetField("isBroken", BindingFlags.NonPublic | BindingFlags.Instance);
+        }
     }
 
     public override void Spawned()
     {
         _isSpawned = true;
+        _wasHeld = IsHeld;
 
         if (HasStateAuthority)
         {
             SyncedPosition = transform.position;
             SyncedRotation = transform.rotation;
         }
-        else if (!IsHeld)
+        else
         {
-            transform.position = SyncedPosition;
-            transform.rotation = SyncedRotation;
+            // クライアント側では ThrownItem によるローカル Destroy を無効化する
+            if (_thrownItem != null && _isBrokenField != null)
+            {
+                _isBrokenField.SetValue(_thrownItem, true);
+            }
+
+            if (!IsHeld)
+            {
+                transform.position = SyncedPosition;
+                transform.rotation = SyncedRotation;
+            }
         }
     }
 
@@ -47,29 +68,45 @@ public class NetworkPickupItem : NetworkBehaviour
     {
         if (!IsReady) return;
 
-        if (HasStateAuthority && !IsHeld)
+        if (HasStateAuthority)
         {
-            bool moving = _rb != null && !_rb.isKinematic && _rb.linearVelocity.sqrMagnitude > 0.05f;
-            IsMoving = moving;
-
-            // 投げられて動いている間、または浮遊スクリプトが無いアイテムは位置を同期
-            if (moving || _floating == null)
+            // 手放された瞬間（投げられた場合）にホスト側で ThrownItem の当たり判定を有効化
+            if (_wasHeld && !IsHeld && _thrownItem != null)
             {
-                SyncedPosition = transform.position;
-                SyncedRotation = transform.rotation;
+                if (_rb != null && !_rb.isKinematic && _rb.linearVelocity.sqrMagnitude > 1.0f)
+                {
+                    _thrownItem.MarkAsThrown();
+                }
+            }
+            _wasHeld = IsHeld;
+
+            if (!IsHeld)
+            {
+                bool moving = _rb != null && !_rb.isKinematic && _rb.linearVelocity.sqrMagnitude > 0.05f;
+                IsMoving = moving;
+
+                if (moving || _floating == null)
+                {
+                    SyncedPosition = transform.position;
+                    SyncedRotation = transform.rotation;
+                }
             }
         }
     }
 
     private void Update()
     {
-        // 必ず Spawned() 完了後になってから IsHeld などの通信変数にアクセスする
         if (!IsReady) return;
 
-        if (!HasStateAuthority && !IsHeld)
+        if (!HasStateAuthority)
         {
-            // 投げられて飛んでいる最中だけ座標を滑らかに同期（静止後の浮遊はFloatingPickupに任せる）
-            if (IsMoving || _floating == null)
+            // クライアント側で投げた場合も、ローカルでの勝手な Destroy を抑止してホスト判定に任せる
+            if (_thrownItem != null && _isBrokenField != null)
+            {
+                _isBrokenField.SetValue(_thrownItem, true);
+            }
+
+            if (!IsHeld && (IsMoving || _floating == null))
             {
                 transform.position = Vector3.Lerp(transform.position, SyncedPosition, Time.deltaTime * 15f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, SyncedRotation, Time.deltaTime * 15f);
