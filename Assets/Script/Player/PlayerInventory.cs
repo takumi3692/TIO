@@ -283,4 +283,33 @@ public class PlayerInventory : MonoBehaviour
         return item.GetComponent<WeaponItem>();
     }
 
+    public void RemoveBrokenWeapon(WeaponItem weapon)
+    {
+        if (weapon == null) return;
+
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (items[i] != null &&
+                items[i].GetComponent<WeaponItem>() == weapon)
+            {
+                bool wasSelected = (i == selectedSlot);
+
+                items[i] = null;
+
+                UpdateSlotVisual(i);
+
+                Destroy(weapon.gameObject);
+
+                Debug.Log("壊れた武器をインベントリから削除しました。");
+
+                if (wasSelected)
+                {
+                    ShowSelectedItem();
+                    RefreshAllSlotVisuals();
+                }
+
+                return;
+            }
+        }
+    }
 }
