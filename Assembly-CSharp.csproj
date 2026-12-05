@@ -66,6 +66,7 @@
     <Compile Include="Assets\Script\Network\NetworkPlayerSetup.cs" />
     <Compile Include="Assets\Script\Item\BatProximityPickup.cs" />
     <Compile Include="Assets\Script\Network\NetworkPlayerUpgrades.cs" />
+    <Compile Include="Assets\Script\MapObjects\WallSwitchTrigger.cs" />
     <Compile Include="Assets\Script\Network\LoadingIconRotator.cs" />
     <Compile Include="Assets\Script\Network\NetworkManager.cs" />
     <Compile Include="Assets\Script\Network\NetworkItemSync.cs" />
@@ -73,6 +74,7 @@
     <Compile Include="Assets\Script\Network\BaseDepartureInteractable.cs" />
     <Compile Include="Assets\触らない\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerFallState.cs" />
+    <Compile Include="Assets\Script\Network\NetworkShopDeparture.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerSwimmingState.cs" />
     <Compile Include="Assets\Script\Network\SimplePlayerController.cs" />
     <Compile Include="Assets\Script\MapObjects\ExtractionFloorTimer.cs" />
@@ -88,6 +90,7 @@
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\PlayerBaseState.cs" />
     <Compile Include="Assets\LabAsset\scripts\fishMovement.cs" />
     <Compile Include="Assets\Script\Player\PlayerAnimationController.cs" />
+    <Compile Include="Assets\Script\ScrapSpawner.cs" />
     <Compile Include="Assets\Script\MapObjects\ShutterLeverController.cs" />
     <Compile Include="Assets\Script\Network\SpawnArea.cs" />
     <Compile Include="Assets\Script\Player\WeaponAttack.cs" />
@@ -109,8 +112,10 @@
     <Compile Include="Assets\Script\Network\ResultAndGameOverUI.cs" />
     <Compile Include="Assets\MyAssets\EasyPeasyFirstPersonController\Scripts\States\PlayerSlidingState.cs" />
     <Compile Include="Assets\Script\Item\FloatingPickup.cs" />
+    <Compile Include="Assets\Script\MapObjects\StageCountdownUI.cs" />
     <Compile Include="Assets\Script\UIManager\TitleSceneUI.cs" />
     <Compile Include="Assets\Script\Network\RoomListItemUI.cs" />
+    <Compile Include="Assets\Script\MapObjects\StageExitZone.cs" />
     <Compile Include="Assets\Script\Item\PickupItem.cs" />
     <Compile Include="Assets\Script\Player\PlayerPickup.cs" />
     <Compile Include="Assets\Script\MapObjects\DoorController.cs" />

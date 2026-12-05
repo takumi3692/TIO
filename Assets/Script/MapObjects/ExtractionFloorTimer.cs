@@ -26,8 +26,9 @@ public class ExtractionFloorTimer : MonoBehaviour
     private bool timerStarted = false;
     private float remainingTime = 0f;
 
-    // 一度でもこの床を踏んだPlayerオブジェクトの登録
-    private readonly HashSet<GameObject> visitedPlayers = new HashSet<GameObject>();
+    // 一度でもこの床を踏んだプレイヤーのルートTransformを登録
+    private readonly HashSet<Transform> visitedPlayerRoots = new HashSet<Transform>();
+    private readonly HashSet<PlayerHealth> killedHealths = new HashSet<PlayerHealth>();
 
     private void Start()
     {
@@ -50,8 +51,8 @@ public class ExtractionFloorTimer : MonoBehaviour
         GameObject playerObj = FindPlayerRoot(hitObj);
         if (playerObj == null) return;
 
-        // このプレイヤーが床を踏んだことを記録
-        visitedPlayers.Add(playerObj);
+        Transform playerRoot = playerObj.transform.root;
+        visitedPlayerRoots.Add(playerRoot);
 
         // Playerタグのオブジェクトが踏んだ瞬間にカウントダウン＆画面上部表示を開始
         if (!timerStarted)
@@ -61,7 +62,7 @@ public class ExtractionFloorTimer : MonoBehaviour
             SetTimerVisible(true);
             UpdateTimerText(remainingTime);
             StartCoroutine(CountdownRoutine());
-            Debug.Log($"[FloorTimer] {playerObj.name} が床を踏んだため {countdownDuration}秒のカウントダウンを開始！");
+            Debug.Log($"[FloorTimer] {playerRoot.name} が床を踏んだため {countdownDuration}秒のカウントダウンを開始！");
         }
     }
 
@@ -96,25 +97,23 @@ public class ExtractionFloorTimer : MonoBehaviour
 
     private void CheckUnvisitedPlayersAndKill()
     {
+        killedHealths.Clear();
         GameObject[] allPlayers = GameObject.FindGameObjectsWithTag(playerTag);
 
         foreach (GameObject player in allPlayers)
         {
             if (player == null) continue;
 
-            if (!visitedPlayers.Contains(player))
-            {
-                PlayerHealth health = player.GetComponent<PlayerHealth>();
-                if (health == null)
-                {
-                    health = player.GetComponentInChildren<PlayerHealth>();
-                }
+            Transform playerRoot = player.transform.root;
 
-                if (health != null && !health.IsDead)
-                {
-                    Debug.Log($"[FloorTimer] 時間切れ！床を踏まなかった {player.name} のHPを0にします。");
-                    health.Kill();
-                }
+            // 一度でもこの床を踏んだルートならスキップ
+            if (visitedPlayerRoots.Contains(playerRoot)) continue;
+
+            PlayerHealth health = playerRoot.GetComponentInChildren<PlayerHealth>();
+            if (health != null && !health.IsDead && killedHealths.Add(health))
+            {
+                Debug.Log($"[FloorTimer] 時間切れ！床を踏まなかった {playerRoot.name} のHPを0にします。");
+                health.Kill();
             }
         }
     }
