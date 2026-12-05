@@ -112,11 +112,25 @@ public class WeaponItem : MonoBehaviour
 
         if (weaponModel != null)
         {
+            // ① 振り下ろす
+            Quaternion swingRotation =
+                originalRotation * Quaternion.Euler(batSwingRotation);
+
             yield return AnimateRotation(
                 originalRotation,
-                originalRotation * Quaternion.Euler(batSwingRotation),
+                swingRotation,
                 batSwingDuration
             );
+
+            // ② 元の構えに戻す
+            yield return AnimateRotation(
+                swingRotation,
+                originalRotation,
+                batSwingDuration
+            );
+
+            // 誤差をなくす
+            weaponModel.localRotation = originalRotation;
         }
 
         attackCoroutine = null;

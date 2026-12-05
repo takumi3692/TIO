@@ -730,6 +730,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 477524669475143291, guid: 2e41321d89a189b4a8ecd41c807d5e70, type: 3}
+      propertyPath: batSwingRotation.x
+      value: 90
+      objectReference: {fileID: 0}
     - target: {fileID: 3484269930692628072, guid: 2e41321d89a189b4a8ecd41c807d5e70, type: 3}
       propertyPath: m_Name
       value: Weapon_Bat
