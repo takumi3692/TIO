@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public class PlayerInventory : MonoBehaviour
 {
     [Header("Inventory Settings")]
-    [SerializeField] private int maxSlots = 5;
+    [SerializeField] private int maxSlots = 4;
     [SerializeField] private Transform holdPoint;
     [SerializeField] private Camera playerCamera;
 
