@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Fusion;
 using TMPro;
 using UnityEngine;
@@ -6,35 +7,42 @@ using UnityEngine.UI;
 [RequireComponent(typeof(NetworkObject))]
 public class ShopManager : NetworkBehaviour
 {
+    [System.Serializable]
+    public class ShopWeaponEntry
+    {
+        public string displayName = "バット"; // UIに表示する名前
+        public string itemKey = "Bat";        // StageGameManagerと一致させるキー（Bat / Spear / Whip）
+        public int price = 150;
+        public TMP_Text ownedCountText;
+        public Button buyButton;
+    }
+
     public static ShopManager Instance { get; private set; }
 
     [Header("共通UI表示")]
     [SerializeField] private TMP_Text creditsText;
     [SerializeField] private TMP_Text feedbackText;
 
-    [Header("闇商人（武器・アイテム購入）UI")]
-    [SerializeField] private string weaponItemKey = "Bat";
-    [SerializeField] private int weaponPrice = 150;
-    [SerializeField] private TMP_Text weaponOwnedCountText;
-    [SerializeField] private Button buyWeaponButton;
+    [Header("闇商人（武器・アイテム購入リスト）")]
+    [SerializeField]
+    private List<ShopWeaponEntry> weaponEntries = new List<ShopWeaponEntry>()
+    {
+        new ShopWeaponEntry { displayName = "バット", itemKey = "Bat", price = 150 },
+        new ShopWeaponEntry { displayName = "槍", itemKey = "Spear", price = 200 },
+        new ShopWeaponEntry { displayName = "鞭", itemKey = "Whip", price = 250 }
+    };
 
-    [Header("医者（肉体改造）価格設定")]
-    [SerializeField] private int healthUpgradeBasePrice = 100;
-    [SerializeField] private int speedUpgradeBasePrice = 100;
-    [SerializeField] private int damageUpgradeBasePrice = 150;
-    [SerializeField] private int priceIncreasePerLevel = 50;
-    [SerializeField] private int maxUpgradeLevel = 5;
+    [Header("医者（能力改造）価格設定")]
+    [SerializeField] private int bladeUpgradePrice = 200;
+    [SerializeField] private int slotUpgradePrice = 200;
 
-    [Header("医者（肉体改造）UI")]
-    [SerializeField] private TMP_Text healthUpgradeText;
-    [SerializeField] private Button buyHealthUpgradeButton;
-    [SerializeField] private TMP_Text speedUpgradeText;
-    [SerializeField] private Button buySpeedUpgradeButton;
-    [SerializeField] private TMP_Text damageUpgradeText;
-    [SerializeField] private Button buyDamageUpgradeButton;
+    [Header("医者（能力改造）UI")]
+    [SerializeField] private TMP_Text bladeUpgradeText;
+    [SerializeField] private Button buyBladeUpgradeButton;
+    [SerializeField] private TMP_Text slotUpgradeText;
+    [SerializeField] private Button buySlotUpgradeButton;
 
     [Networked] private int SyncedCredits { get; set; }
-    [Networked] private int SyncedPurchasedBatCount { get; set; }
 
     private bool _isSpawned = false;
 
@@ -50,31 +58,38 @@ public class ShopManager : NetworkBehaviour
         if (HasStateAuthority)
         {
             SyncedCredits = GameProgressData.TeamCredits;
-            SyncedPurchasedBatCount = GameProgressData.GetPurchasedItemCount(weaponItemKey);
+            RPC_SyncShopDataToAll(
+                SyncedCredits,
+                GameProgressData.SerializePurchasedItems(),
+                GameProgressData.SerializeUpgrades()
+            );
         }
 
-        if (buyWeaponButton != null)
+        if (weaponEntries != null)
         {
-            buyWeaponButton.onClick.RemoveAllListeners();
-            buyWeaponButton.onClick.AddListener(() => OnClickBuyItem(weaponItemKey, weaponPrice));
+            foreach (var entry in weaponEntries)
+            {
+                if (entry == null || entry.buyButton == null) continue;
+
+                string key = entry.itemKey;
+                int cost = entry.price;
+                string labelName = string.IsNullOrEmpty(entry.displayName) ? entry.itemKey : entry.displayName;
+
+                entry.buyButton.onClick.RemoveAllListeners();
+                entry.buyButton.onClick.AddListener(() => OnClickBuyItem(key, cost, labelName));
+            }
         }
 
-        if (buyHealthUpgradeButton != null)
+        if (buyBladeUpgradeButton != null)
         {
-            buyHealthUpgradeButton.onClick.RemoveAllListeners();
-            buyHealthUpgradeButton.onClick.AddListener(() => OnClickBuyUpgrade(0));
+            buyBladeUpgradeButton.onClick.RemoveAllListeners();
+            buyBladeUpgradeButton.onClick.AddListener(() => OnClickBuyUpgrade(0));
         }
 
-        if (buySpeedUpgradeButton != null)
+        if (buySlotUpgradeButton != null)
         {
-            buySpeedUpgradeButton.onClick.RemoveAllListeners();
-            buySpeedUpgradeButton.onClick.AddListener(() => OnClickBuyUpgrade(1));
-        }
-
-        if (buyDamageUpgradeButton != null)
-        {
-            buyDamageUpgradeButton.onClick.RemoveAllListeners();
-            buyDamageUpgradeButton.onClick.AddListener(() => OnClickBuyUpgrade(2));
+            buySlotUpgradeButton.onClick.RemoveAllListeners();
+            buySlotUpgradeButton.onClick.AddListener(() => OnClickBuyUpgrade(1));
         }
 
         RefreshAllUI();
@@ -94,21 +109,31 @@ public class ShopManager : NetworkBehaviour
     public void RefreshAllUI()
     {
         int credits = _isSpawned ? SyncedCredits : GameProgressData.TeamCredits;
-        int batCount = _isSpawned ? SyncedPurchasedBatCount : GameProgressData.GetPurchasedItemCount(weaponItemKey);
 
         if (creditsText != null)
         {
             creditsText.text = $"チーム所持金: {credits}";
         }
 
-        if (weaponOwnedCountText != null)
+        if (weaponEntries != null)
         {
-            weaponOwnedCountText.text = $"バット ({weaponPrice}) | 購入済: {batCount}本（次ステージ配置）";
-        }
+            foreach (var entry in weaponEntries)
+            {
+                if (entry == null) continue;
 
-        if (buyWeaponButton != null)
-        {
-            buyWeaponButton.interactable = credits >= weaponPrice;
+                int ownedCount = GameProgressData.GetPurchasedItemCount(entry.itemKey);
+                string labelName = string.IsNullOrEmpty(entry.displayName) ? entry.itemKey : entry.displayName;
+
+                if (entry.ownedCountText != null)
+                {
+                    entry.ownedCountText.text = $"{labelName} ({entry.price}) | 購入済: {ownedCount}本（次ステージ配置）";
+                }
+
+                if (entry.buyButton != null)
+                {
+                    entry.buyButton.interactable = credits >= entry.price;
+                }
+            }
         }
 
         if (Runner != null)
@@ -116,38 +141,53 @@ public class ShopManager : NetworkBehaviour
             int localId = Runner.LocalPlayer.PlayerId;
             var upg = GameProgressData.GetPlayerUpgrades(localId);
 
-            UpdateUpgradeRow(healthUpgradeText, buyHealthUpgradeButton, "耐久改造(HP+25)", upg.healthLevel, healthUpgradeBasePrice, credits);
-            UpdateUpgradeRow(speedUpgradeText, buySpeedUpgradeButton, "脚力改造(速度+15%)", upg.speedLevel, speedUpgradeBasePrice, credits);
-            UpdateUpgradeRow(damageUpgradeText, buyDamageUpgradeButton, "筋力改造(攻撃+10)", upg.damageLevel, damageUpgradeBasePrice, credits);
+            UpdateUpgradeRow(
+                bladeUpgradeText,
+                buyBladeUpgradeButton,
+                "ブレード改造(腕ブレード化)",
+                upg.hasBladeUpgrade,
+                bladeUpgradePrice,
+                credits
+            );
+
+            UpdateUpgradeRow(
+                slotUpgradeText,
+                buySlotUpgradeButton,
+                "スロット改造(所持枠+1)",
+                upg.hasSlotUpgrade,
+                slotUpgradePrice,
+                credits
+            );
         }
     }
 
-    private void UpdateUpgradeRow(TMP_Text label, Button btn, string title, int currentLv, int basePrice, int credits)
+    private void UpdateUpgradeRow(TMP_Text label, Button btn, string title, bool isOwned, int price, int credits)
     {
-        bool isMax = currentLv >= maxUpgradeLevel;
-        int cost = basePrice + currentLv * priceIncreasePerLevel;
-
         if (label != null)
         {
-            label.text = isMax
-                ? $"{title} [Lv.MAX]"
-                : $"{title} [Lv.{currentLv}] - {cost}";
+            label.text = isOwned
+                ? $"{title} [改造済]"
+                : $"{title} - {price}";
         }
 
         if (btn != null)
         {
-            btn.interactable = !isMax && credits >= cost;
+            btn.interactable = !isOwned && credits >= price;
         }
     }
 
-    // 闇商人：アイテム購入ボタンから呼ぶ（汎用メソッドなのでアイテムを増やす時もそのまま使える）
     public void OnClickBuyItem(string itemKey, int price)
     {
-        if (!_isSpawned || Runner == null) return;
-        RPC_RequestBuyItem(itemKey, price);
+        OnClickBuyItem(itemKey, price, itemKey);
     }
 
-    // 医者：肉体改造ボタンから呼ぶ（0=HP, 1=速度, 2=攻撃力）
+    public void OnClickBuyItem(string itemKey, int price, string displayName)
+    {
+        if (!_isSpawned || Runner == null) return;
+        RPC_RequestBuyItem(itemKey, price, displayName);
+    }
+
+    // 0 = ブレード改造, 1 = スロット改造
     public void OnClickBuyUpgrade(int upgradeType)
     {
         if (!_isSpawned || Runner == null) return;
@@ -155,7 +195,7 @@ public class ShopManager : NetworkBehaviour
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_RequestBuyItem(string itemKey, int price, RpcInfo info = default)
+    private void RPC_RequestBuyItem(string itemKey, int price, string displayName, RpcInfo info = default)
     {
         if (!HasStateAuthority) return;
 
@@ -167,14 +207,13 @@ public class ShopManager : NetworkBehaviour
 
         GameProgressData.RegisterPurchasedItem(itemKey);
         SyncedCredits = GameProgressData.TeamCredits;
-        SyncedPurchasedBatCount = GameProgressData.GetPurchasedItemCount(weaponItemKey);
 
         RPC_SyncShopDataToAll(
             SyncedCredits,
             GameProgressData.SerializePurchasedItems(),
             GameProgressData.SerializeUpgrades()
         );
-        RPC_NotifyFeedback(info.Source, $"{itemKey} を購入しました！（次のステージで配置されます）");
+        RPC_NotifyFeedback(info.Source, $"{displayName} を購入しました！（次のステージで配置されます）");
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
@@ -183,16 +222,15 @@ public class ShopManager : NetworkBehaviour
         if (!HasStateAuthority) return;
 
         var upg = GameProgressData.GetPlayerUpgrades(targetPlayerId);
-        int currentLv = upgradeType == 0 ? upg.healthLevel : (upgradeType == 1 ? upg.speedLevel : upg.damageLevel);
+        bool alreadyOwned = (upgradeType == 0) ? upg.hasBladeUpgrade : upg.hasSlotUpgrade;
 
-        if (currentLv >= maxUpgradeLevel)
+        if (alreadyOwned)
         {
-            RPC_NotifyFeedback(info.Source, "すでに最大レベルです！");
+            RPC_NotifyFeedback(info.Source, "すでに改造済みです！");
             return;
         }
 
-        int basePrice = upgradeType == 0 ? healthUpgradeBasePrice : (upgradeType == 1 ? speedUpgradeBasePrice : damageUpgradeBasePrice);
-        int cost = basePrice + currentLv * priceIncreasePerLevel;
+        int cost = (upgradeType == 0) ? bladeUpgradePrice : slotUpgradePrice;
 
         if (!GameProgressData.SpendTeamCredits(cost))
         {
@@ -200,9 +238,8 @@ public class ShopManager : NetworkBehaviour
             return;
         }
 
-        if (upgradeType == 0) upg.healthLevel++;
-        else if (upgradeType == 1) upg.speedLevel++;
-        else upg.damageLevel++;
+        if (upgradeType == 0) upg.hasBladeUpgrade = true;
+        else upg.hasSlotUpgrade = true;
 
         SyncedCredits = GameProgressData.TeamCredits;
 
@@ -211,7 +248,7 @@ public class ShopManager : NetworkBehaviour
             GameProgressData.SerializePurchasedItems(),
             GameProgressData.SerializeUpgrades()
         );
-        RPC_NotifyFeedback(info.Source, "肉体改造が完了しました！");
+        RPC_NotifyFeedback(info.Source, "改造が完了しました！");
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

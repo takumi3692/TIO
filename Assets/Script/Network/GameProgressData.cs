@@ -12,9 +12,17 @@ public static class GameProgressData
 
     public class PlayerUpgradeState
     {
-        public int healthLevel = 0;
-        public int speedLevel = 0;
-        public int damageLevel = 0;
+        public bool hasBladeUpgrade = false; // 腕ブレード改造
+        public bool hasSlotUpgrade = false;  // スロット+1枠拡張改造
+
+        // 0: 通常, 1: ブレード改造のみ, 2: スロット改造のみ, 3: 両方改造
+        public int GetVisualPatternIndex()
+        {
+            if (hasBladeUpgrade && hasSlotUpgrade) return 3;
+            if (hasBladeUpgrade) return 1;
+            if (hasSlotUpgrade) return 2;
+            return 0;
+        }
     }
 
     public static int CurrentDay { get; private set; } = 1;
@@ -27,11 +35,8 @@ public static class GameProgressData
     public static int PreviousDelivered { get; private set; } = 0;
     public static string LastEndReason { get; private set; } = "";
 
-    // ショップで購入したアイテムの永続台帳（失われない）
     private static int _nextItemUid = 1;
     private static readonly List<PurchasedItemRecord> _purchasedItems = new List<PurchasedItemRecord>();
-
-    // プレイヤーごとの肉体改造レベル（PlayerId -> 強化状態）
     private static readonly Dictionary<int, PlayerUpgradeState> _playerUpgrades = new Dictionary<int, PlayerUpgradeState>();
 
     public static IReadOnlyList<PurchasedItemRecord> PurchasedItems => _purchasedItems;
@@ -72,9 +77,6 @@ public static class GameProgressData
         return true;
     }
 
-    /// <summary>
-    /// ショップでアイテムを購入したときに台帳へ登録する（最初は未所持=-1扱い）
-    /// </summary>
     public static void RegisterPurchasedItem(string itemKey)
     {
         _purchasedItems.Add(new PurchasedItemRecord
@@ -97,13 +99,8 @@ public static class GameProgressData
         return count;
     }
 
-    /// <summary>
-    /// ステージ終了時：生還者がインベントリに持っていた購入品だけを「所持中」に更新し、
-    /// それ以外の購入品は「未所持(-1)」にして失われずに次のステージへ引き継ぐ
-    /// </summary>
     public static void UpdateHoldersAfterStage(Dictionary<int, List<string>> survivorHeldKeys)
     {
-        // 一旦すべて未所持（指定場所スポーン扱い）にリセット
         foreach (var rec in _purchasedItems)
         {
             rec.holderPlayerId = -1;
@@ -119,7 +116,6 @@ public static class GameProgressData
 
             foreach (string key in heldKeys)
             {
-                // 台帳の中でまだ持ち主が割り当てられていない同種アイテムを探して紐付ける
                 for (int i = 0; i < _purchasedItems.Count; i++)
                 {
                     if (_purchasedItems[i].holderPlayerId == -1 && _purchasedItems[i].itemKey == key)
@@ -142,12 +138,11 @@ public static class GameProgressData
         return state;
     }
 
-    public static void SetPlayerUpgradeLevel(int playerId, int healthLv, int speedLv, int damageLv)
+    public static void SetPlayerUpgrades(int playerId, bool hasBlade, bool hasSlot)
     {
         PlayerUpgradeState state = GetPlayerUpgrades(playerId);
-        state.healthLevel = healthLv;
-        state.speedLevel = speedLv;
-        state.damageLevel = damageLv;
+        state.hasBladeUpgrade = hasBlade;
+        state.hasSlotUpgrade = hasSlot;
     }
 
     public static void ApplySyncedState(
@@ -186,7 +181,6 @@ public static class GameProgressData
         return true;
     }
 
-    // 通信用のシリアライズ文字列生成・復元
     public static string SerializePurchasedItems()
     {
         List<string> entries = new List<string>();
@@ -227,7 +221,9 @@ public static class GameProgressData
         List<string> entries = new List<string>();
         foreach (var kvp in _playerUpgrades)
         {
-            entries.Add($"{kvp.Key}:{kvp.Value.healthLevel},{kvp.Value.speedLevel},{kvp.Value.damageLevel}");
+            int b = kvp.Value.hasBladeUpgrade ? 1 : 0;
+            int s = kvp.Value.hasSlotUpgrade ? 1 : 0;
+            entries.Add($"{kvp.Key}:{b},{s}");
         }
         return string.Join("|", entries);
     }
@@ -243,13 +239,12 @@ public static class GameProgressData
             string[] parts = e.Split(':');
             if (parts.Length == 2 && int.TryParse(parts[0], out int playerId))
             {
-                string[] levels = parts[1].Split(',');
-                if (levels.Length == 3 &&
-                    int.TryParse(levels[0], out int h) &&
-                    int.TryParse(levels[1], out int s) &&
-                    int.TryParse(levels[2], out int d))
+                string[] flags = parts[1].Split(',');
+                if (flags.Length >= 2 &&
+                    int.TryParse(flags[0], out int b) &&
+                    int.TryParse(flags[1], out int s))
                 {
-                    SetPlayerUpgradeLevel(playerId, h, s, d);
+                    SetPlayerUpgrades(playerId, b == 1, s == 1);
                 }
             }
         }

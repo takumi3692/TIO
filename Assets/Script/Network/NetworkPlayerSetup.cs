@@ -32,7 +32,8 @@ public class NetworkPlayerSetup : NetworkBehaviour
     {
         if (characterRoot == null)
         {
-            characterRoot = transform;
+            CharacterController cc = GetComponentInChildren<CharacterController>(true);
+            characterRoot = (cc != null) ? cc.transform : transform;
         }
 
         if (characterAnimator == null)
@@ -86,13 +87,32 @@ public class NetworkPlayerSetup : NetworkBehaviour
             characterAnimator.enabled = true;
         }
 
-        // 5. CameraとAudioListenerを自分だけ有効化
+        // 5. Cameraと親階層（CameraParent）を自分だけ確実に有効化
         Camera[] cameras = GetComponentsInChildren<Camera>(true);
         foreach (var cam in cameras)
         {
+            if (isLocalPlayer)
+            {
+                // CameraParent等の親が非アクティブでも確実にONにする
+                Transform current = cam.transform;
+                while (current != null && current != transform)
+                {
+                    if (!current.gameObject.activeSelf)
+                    {
+                        current.gameObject.SetActive(true);
+                    }
+                    current = current.parent;
+                }
+            }
+
             cam.enabled = isLocalPlayer;
             var listener = cam.GetComponent<AudioListener>();
             if (listener != null) listener.enabled = isLocalPlayer;
+
+            if (!isLocalPlayer)
+            {
+                cam.gameObject.SetActive(false);
+            }
         }
 
         // 6. 初期スポーン位置・向きを全端末で確実に適用する

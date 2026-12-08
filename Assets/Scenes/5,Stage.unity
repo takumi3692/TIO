@@ -11822,7 +11822,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!81 &288230899
 AudioListener:
   m_ObjectHideFlags: 0
@@ -58179,6 +58179,12 @@ MonoBehaviour:
   - itemKey: Bat
     prefab:
       RawGuidValue: 66878d7325eb84040bf629fe3100cd8c
+  - itemKey: Spear
+    prefab:
+      RawGuidValue: c3f428fb980c32a42a3e12d50748cd67
+  - itemKey: Whip
+    prefab:
+      RawGuidValue: 28a72dbe06350434096376bf517a0183
   purchasedItemSpawnPoints:
   - {fileID: 1713824483}
   tmpTimerText: {fileID: 1386028146}
