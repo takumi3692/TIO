@@ -270,7 +270,16 @@ public class StageGameManager : NetworkBehaviour
     private string IdentifyItemKey(GameObject itemObj)
     {
         WeaponItem weapon = itemObj.GetComponentInParent<WeaponItem>();
-        if (weapon != null) return "Bat";
+        if (weapon != null)
+        {
+            FieldInfo attackTypeField = typeof(WeaponItem).GetField("attackType", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (attackTypeField != null)
+            {
+                WeaponItem.AttackType type = (WeaponItem.AttackType)attackTypeField.GetValue(weapon);
+                return type.ToString(); // "Bat", "Spear", "Whip" ‚ðŽ©“®‚Å•Ô‚·
+            }
+            return "Bat";
+        }
 
         return itemObj.name.Replace("(Clone)", "").Trim();
     }

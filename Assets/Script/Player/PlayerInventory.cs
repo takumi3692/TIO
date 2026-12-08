@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public class PlayerInventory : MonoBehaviour
 {
     [Header("Inventory Settings")]
-    [SerializeField] private int maxSlots = 5;
+    [SerializeField] private int maxSlots = 6;
     [SerializeField] private Transform holdPoint;
     [SerializeField] private Camera playerCamera;
 
@@ -112,6 +112,9 @@ public class PlayerInventory : MonoBehaviour
 
         if (Keyboard.current.digit5Key.wasPressedThisFrame)
             SelectSlot(4);
+
+        if (Keyboard.current.digit6Key.wasPressedThisFrame)
+            SelectSlot(5);
     }
 
     public void SelectSlot(int index)
@@ -239,7 +242,11 @@ public class PlayerInventory : MonoBehaviour
     private void UpdateSlotVisual(int index)
     {
         if (slotImages == null) return;
-        if (index < 0 || index >= slotImages.Length) return;
+
+        // インベントリの範囲外なら処理しない
+        if (index < 0 || index >= items.Length) return;
+
+        if (index >= slotImages.Length) return;
         if (slotImages[index] == null) return;
 
         bool isSelected = index == selectedSlot;

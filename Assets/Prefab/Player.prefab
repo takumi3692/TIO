@@ -135,9 +135,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d604be20122be1545850c5046d882ec0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayerUpgrades
-  healthBonusPerLevel: 25
-  speedMultiplierPerLevel: 0.15
-  damageBonusPerLevel: 10
+  currentVisualObject: {fileID: 8146182209249068554}
+  normalVisualPrefab: {fileID: 137495406704343290}
+  bladeVisualPrefab: {fileID: 7916450106336158820, guid: c67b20b5cdd98914c89308e54669892d, type: 3}
+  slotVisualPrefab: {fileID: 7701401640326806171, guid: 14bcc91cb93f2d44a893938706039f59, type: 3}
+  bothVisualPrefab: {fileID: 997870487875769040, guid: f5a3e0327b4c54943bc70f19601dfa39, type: 3}
+  defaultMaxSlots: 5
+  upgradedMaxSlots: 6
+  bladeSlotUnselectedColor: {r: 0.5773585, g: 0, b: 0, a: 1}
+  bladeSlotSelectedColor: {r: 1, g: 0, b: 0.011897087, a: 1}
 --- !u!1 &649699829723311052
 GameObject:
   m_ObjectHideFlags: 0
@@ -2154,6 +2160,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponAttack
   playerCamera: {fileID: 6229976218981858348}
+  armBlade: {fileID: 0}
+  playerAnimator: {fileID: 0}
 --- !u!4 &6229976219439719629 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 9156347144040445546, guid: c82236c16aae9d34fbd437f8dea6e2c9, type: 3}
