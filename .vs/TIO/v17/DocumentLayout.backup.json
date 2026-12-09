@@ -3,28 +3,20 @@
   "WorkspaceRootPath": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|c:\\users\\mitsu\\documents\\github\\tio\\assets\\script\\network\\networkplayerupgrades.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkplayerupgrades.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkplayersetup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkplayersetup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\shopmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\shopmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\shopnpcinteractable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\shopnpcinteractable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|c:\\users\\mitsu\\documents\\github\\tio\\assets\\script\\network\\stagegamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\stagegamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\gameprogressdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\gameprogressdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\player\\playerinventory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\player\\playerinventory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkextractionfloortimer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkextractionfloortimer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkenemyspawner.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkenemyspawner.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkshopdeparture.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -33,6 +25,30 @@
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkcombatsync.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkcombatsync.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkenemy.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkenemy.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\shopmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\shopmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkplayerupgrades.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkplayerupgrades.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkplayersetup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkplayersetup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\shopnpcinteractable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\shopnpcinteractable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\player\\playerinventory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\player\\playerinventory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -61,14 +77,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\resultandgameoverui.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\resultandgameoverui.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\stagegamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\stagegamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkenemy.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|solutionrelative:assets\\script\\network\\networkenemy.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{318719C8-D553-AE27-3124-677445FC809B}|Assembly-CSharp.csproj|C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\assets\\script\\network\\networkdoor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -134,80 +142,44 @@
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "PlayerInventory.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Player\\PlayerInventory.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Player\\PlayerInventory.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Player\\PlayerInventory.cs",
-              "RelativeToolTip": "Assets\\Script\\Player\\PlayerInventory.cs",
-              "ViewState": "AgIAACMAAAAAAAAAAADwvwAAAAAAAAAAAAAAAA==",
+              "DocumentIndex": 2,
+              "Title": "NetworkExtractionFloorTimer.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkExtractionFloorTimer.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkExtractionFloorTimer.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkExtractionFloorTimer.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkExtractionFloorTimer.cs",
+              "ViewState": "AgIAAK8AAAAAAAAAAAAAAM8AAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-08T13:07:43.43Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "GameProgressData.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\GameProgressData.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\GameProgressData.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\GameProgressData.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\GameProgressData.cs",
-              "ViewState": "AgIAANsAAAAAAAAAAAAAAPsAAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T18:55:06.682Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "NetworkPlayerUpgrades.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
-              "ViewState": "AgIAAGMCAAAAAAAAAAAAAIMCAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T17:50:31.973Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-09T08:02:36.825Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 3,
-              "Title": "ShopNPCInteractable.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopNPCInteractable.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\ShopNPCInteractable.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopNPCInteractable.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\ShopNPCInteractable.cs",
-              "ViewState": "AgIAAGwAAAAAAAAAAAAAAIwAAAABAAAAAAAAAA==",
+              "Title": "NetworkEnemySpawner.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemySpawner.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkEnemySpawner.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemySpawner.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkEnemySpawner.cs",
+              "ViewState": "AgIAAEsAAAAAAAAAAAAAAGsAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T17:51:04.594Z"
+              "WhenOpened": "2026-12-09T08:01:25.7Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "ShopManager.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopManager.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\ShopManager.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopManager.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\ShopManager.cs",
-              "ViewState": "AgIAAM8AAAAAAAAAAAAAAO8AAAABAAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "StageGameManager.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\StageGameManager.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\StageGameManager.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\StageGameManager.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\StageGameManager.cs",
+              "ViewState": "AgIAAJkBAAAAAAAAAAAAALkBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T17:51:33.007Z"
+              "WhenOpened": "2026-11-24T19:01:44.33Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "NetworkPlayerSetup.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerSetup.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPlayerSetup.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerSetup.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\NetworkPlayerSetup.cs",
-              "ViewState": "AgIAAKIAAAAAAAAAAAAAAMIAAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-14T16:13:14.473Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 15,
               "Title": "NetworkItemSync.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkItemSync.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkItemSync.cs",
@@ -219,19 +191,115 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 6,
+              "Title": "NetworkEnemy.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemy.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkEnemy.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemy.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkEnemy.cs",
+              "ViewState": "AgIAAMQAAAAAAAAAAAAAAOQAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-28T18:03:05.373Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "GameProgressData.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\GameProgressData.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\GameProgressData.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\GameProgressData.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\GameProgressData.cs",
+              "ViewState": "AgIAAP4AAAAAAAAAAAAAAB4BAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-24T18:55:06.682Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "PlayerInventory.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Player\\PlayerInventory.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Player\\PlayerInventory.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Player\\PlayerInventory.cs",
+              "RelativeToolTip": "Assets\\Script\\Player\\PlayerInventory.cs",
+              "ViewState": "AgIAACMAAAAAAAAAAADwvwAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T13:07:43.43Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
               "Title": "NetworkCombatSync.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkCombatSync.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkCombatSync.cs",
               "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkCombatSync.cs",
               "RelativeToolTip": "Assets\\Script\\Network\\NetworkCombatSync.cs",
-              "ViewState": "AgIAAEMAAAAAAAAAAAAmwGIAAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAIgAAAAAAAAAAAAAAKgAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-28T18:04:39.446Z"
             },
             {
               "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "NetworkShopDeparture.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkShopDeparture.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkShopDeparture.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkShopDeparture.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkShopDeparture.cs",
+              "ViewState": "AgIAAP0AAAAAAAAAAAAAAB0BAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-01T19:58:57.97Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "NetworkPlayerSetup.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerSetup.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPlayerSetup.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerSetup.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkPlayerSetup.cs",
+              "ViewState": "AgIAAKIAAAAAAAAAAAAAAMIAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-14T16:13:14.473Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "ShopManager.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopManager.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\ShopManager.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopManager.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\ShopManager.cs",
+              "ViewState": "AgIAAPcAAAAAAAAAAAAAABcBAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T17:51:33.007Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "ShopNPCInteractable.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopNPCInteractable.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\ShopNPCInteractable.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ShopNPCInteractable.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\ShopNPCInteractable.cs",
+              "ViewState": "AgIAAGwAAAAAAAAAAAAAAIwAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T17:51:04.594Z"
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 8,
+              "Title": "NetworkPlayerUpgrades.cs",
+              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
+              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
+              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
+              "RelativeToolTip": "Assets\\Script\\Network\\NetworkPlayerUpgrades.cs",
+              "ViewState": "AgIAAGMCAAAAAAAAAAAAAIMCAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T17:50:31.973Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
               "Title": "NetworkManager.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkManager.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkManager.cs",
@@ -243,7 +311,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 13,
               "Title": "NetworkPlayerHealth.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPlayerHealth.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPlayerHealth.cs",
@@ -255,7 +323,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 14,
               "Title": "NetworkInputData.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkInputData.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkInputData.cs",
@@ -267,19 +335,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "NetworkShopDeparture.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkShopDeparture.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkShopDeparture.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkShopDeparture.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\NetworkShopDeparture.cs",
-              "ViewState": "AgIAAPMAAAAAAAAAAAAmwBIBAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-01T19:58:57.97Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 16,
               "Title": "BaseDepartureInteractable.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\BaseDepartureInteractable.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\BaseDepartureInteractable.cs",
@@ -291,7 +347,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 17,
               "Title": "DeliveryZone.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\DeliveryZone.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\DeliveryZone.cs",
@@ -303,7 +359,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 18,
               "Title": "ResultAndGameOverUI.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ResultAndGameOverUI.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\ResultAndGameOverUI.cs",
@@ -315,7 +371,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 18,
+              "DocumentIndex": 20,
               "Title": "LoadingIconRotator.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\LoadingIconRotator.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\LoadingIconRotator.cs",
@@ -327,31 +383,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
-              "Title": "StageGameManager.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\StageGameManager.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\StageGameManager.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\StageGameManager.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\StageGameManager.cs",
-              "ViewState": "AgIAAGIBAAAAAAAAAAAAAIIBAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T19:01:44.33Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 16,
-              "Title": "NetworkEnemy.cs",
-              "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemy.cs",
-              "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkEnemy.cs",
-              "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkEnemy.cs",
-              "RelativeToolTip": "Assets\\Script\\Network\\NetworkEnemy.cs",
-              "ViewState": "AgIAAIgAAAAAAAAAAAAowKcAAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-28T18:03:05.373Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 17,
+              "DocumentIndex": 19,
               "Title": "NetworkDoor.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkDoor.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkDoor.cs",
@@ -363,7 +395,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 19,
+              "DocumentIndex": 21,
               "Title": "ReturnVehicleZone.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\ReturnVehicleZone.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\ReturnVehicleZone.cs",
@@ -375,7 +407,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 21,
+              "DocumentIndex": 23,
               "Title": "NetworkPickupItem.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\ItemNetwork\\NetworkPickupItem.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\ItemNetwork\\NetworkPickupItem.cs",
@@ -387,7 +419,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 20,
+              "DocumentIndex": 22,
               "Title": "TreasureItem.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\TreasureItem.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\TreasureItem.cs",
@@ -399,7 +431,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 22,
+              "DocumentIndex": 24,
               "Title": "NetworkPickupItem.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkPickupItem.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkPickupItem.cs",
@@ -411,7 +443,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 23,
+              "DocumentIndex": 25,
               "Title": "NetworkShutterLever.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkShutterLever.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkShutterLever.cs",
@@ -423,7 +455,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 26,
+              "DocumentIndex": 28,
               "Title": "RoomListItemUI.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\RoomListItemUI.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\RoomListItemUI.cs",
@@ -435,7 +467,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 25,
+              "DocumentIndex": 27,
               "Title": "SimplePlayerController.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\SimplePlayerController.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\SimplePlayerController.cs",
@@ -447,7 +479,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 24,
+              "DocumentIndex": 26,
               "Title": "SpawnArea.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\SpawnArea.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\SpawnArea.cs",
@@ -459,19 +491,18 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 28,
+              "DocumentIndex": 30,
               "Title": "TitleSceneUI.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\TitleSceneUI.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\TitleSceneUI.cs",
               "ToolTip": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\TitleSceneUI.cs",
               "RelativeToolTip": "Assets\\Script\\Network\\TitleSceneUI.cs",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-11T12:10:30.27Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-11T12:10:30.27Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 27,
+              "DocumentIndex": 29,
               "Title": "LobbySceneUI.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\UIManager\\LobbySceneUI.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\UIManager\\LobbySceneUI.cs",
@@ -483,7 +514,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 29,
+              "DocumentIndex": 31,
               "Title": "NetworkLauncher.cs",
               "DocumentMoniker": "C:\\Users\\mitsu\\Documents\\GitHub\\TIO\\Assets\\Script\\Network\\NetworkLauncher.cs",
               "RelativeDocumentMoniker": "Assets\\Script\\Network\\NetworkLauncher.cs",
@@ -491,8 +522,7 @@
               "RelativeToolTip": "Assets\\Script\\Network\\NetworkLauncher.cs",
               "ViewState": "AgIAAGIAAAAAAAAAAAAmwIEAAAAFAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-10T09:11:46.626Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-10T09:11:46.626Z"
             }
           ]
         }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -12,7 +13,7 @@ public class StageGameManager : NetworkBehaviour
     [System.Serializable]
     public struct RestorableItemEntry
     {
-        public string itemKey;          // 例: "Bat"
+        public string itemKey;          // 例: "Bat", "Spear", "Whip"
         public NetworkPrefabRef prefab; // 対応するプレハブ（例: BatPickup）
     }
 
@@ -24,10 +25,10 @@ public class StageGameManager : NetworkBehaviour
     [SerializeField] private int quotaIncrease = 200;
     [SerializeField] private List<int> customDailyQuotas = new List<int>();
 
-    [Header("クリア後の遷移先シーン番号（3=4,Base(ショップ) / 5=6,Result）")]
-    [SerializeField] private int clearNextSceneIndex = NetworkManager.BASE_SCENE_INDEX;
+    [Header("クリア後の遷移先シーン番号（8=Shop / 5=6,Result）")]
+    [SerializeField] private int clearNextSceneIndex = NetworkManager.SHOP_SCENE_INDEX;
 
-    [Header("購入済みアイテムのプレハブ登録")]
+    [Header("持ち越し・購入アイテムのプレハブ登録")]
     [SerializeField] private List<RestorableItemEntry> purchasableItemPrefabs = new List<RestorableItemEntry>();
 
     [Header("未所持の購入アイテムが出現する指定場所（複数指定可）")]
@@ -95,7 +96,6 @@ public class StageGameManager : NetworkBehaviour
     {
         if (!_isSpawned || !HasStateAuthority || IsDayEnded) return;
 
-        // ステージ開始時（プレイヤー全員のスポーン完了後）に1回だけ購入済みアイテムを復元・配置する
         if (!_hasSpawnedPurchasedItems)
         {
             TrySpawnAndRestorePurchasedItems();
@@ -116,7 +116,6 @@ public class StageGameManager : NetworkBehaviour
         int activeCount = 0;
         foreach (var _ in Runner.ActivePlayers) activeCount++;
 
-        // 全プレイヤーのスポーンが揃うまで待機
         if (allPlayers.Length < activeCount) return;
 
         _hasSpawnedPurchasedItems = true;
@@ -137,19 +136,24 @@ public class StageGameManager : NetworkBehaviour
 
         foreach (var rec in records)
         {
-            if (!TryGetPrefabForKey(rec.itemKey, out NetworkPrefabRef prefab)) continue;
+            if (!TryGetPrefabForKey(rec.itemKey, out NetworkPrefabRef prefab))
+            {
+                Debug.LogWarning($"[StageGameManager] キー '{rec.itemKey}' に対応するプレハブが Purchasable Item Prefabs に未登録のため復元できませんでした！");
+                continue;
+            }
 
-            // 1. 前の日に生還者が持っていたアイテム -> そのプレイヤーのインベントリへ直接復元
+            // 1. 生還者が持ち帰ったアイテム（購入品・現地調達品とも） -> そのプレイヤーのインベントリへ復元
             if (rec.holderPlayerId >= 0 && playerMap.TryGetValue(rec.holderPlayerId, out NetworkPlayerSetup ownerSetup))
             {
                 NetworkObject spawnedItem = Runner.Spawn(prefab, ownerSetup.transform.position + Vector3.up * 50f, Quaternion.identity);
                 if (spawnedItem != null)
                 {
+                    Debug.Log($"[StageGameManager] Player {rec.holderPlayerId} の持ち越しアイテム '{rec.itemKey}' を復元します。");
                     RPC_GiveRestoredItemToOwner(ownerSetup.Object.Id, spawnedItem.Id);
                 }
             }
-            // 2. 所持されていなかったアイテム（新規購入品・落とした品・死亡者所持品） -> 指定の場所にスポーン
-            else
+            // 2. 未所持のショップ購入品（新規購入品・落とした品・死亡者所持品） -> 指定の場所へスポーン
+            else if (rec.isPurchased)
             {
                 (Vector3 pos, Quaternion rot) = GetPurchasedItemSpawnTransform(unheldSpawnIndex);
                 unheldSpawnIndex++;
@@ -165,14 +169,12 @@ public class StageGameManager : NetworkBehaviour
             Transform pt = purchasedItemSpawnPoints[index % purchasedItemSpawnPoints.Length];
             if (pt != null)
             {
-                // 同じポイントに複数重なる場合は少し横にずらす
                 int stackOffset = index / purchasedItemSpawnPoints.Length;
                 Vector3 pos = pt.position + pt.right * (stackOffset * 0.6f);
                 return (pos, pt.rotation);
             }
         }
 
-        // 未設定時のフォールバック：帰還車エリアまたはスタート地点付近に出す
         if (ReturnVehicleZone.Instance != null)
         {
             Vector3 basePos = ReturnVehicleZone.Instance.transform.position + Vector3.up * 0.5f;
@@ -226,12 +228,17 @@ public class StageGameManager : NetworkBehaviour
             int playerId = playerNetObj.InputAuthority.PlayerId;
             PlayerHealth health = playerSetup.GetComponentInChildren<PlayerHealth>(true);
             bool alreadyDeadOrDowned = (health != null && (health.IsDead || health.IsDowned));
-            bool isInsideVehicle = ReturnVehicleZone.Instance != null && ReturnVehicleZone.Instance.IsPlayerInside(playerSetup);
 
-            if (!alreadyDeadOrDowned && isInsideVehicle)
+            bool isInsideVehicle = ReturnVehicleZone.Instance != null && ReturnVehicleZone.Instance.IsPlayerInside(playerSetup);
+            bool hasVisitedExtractionFloor = NetworkExtractionFloorTimer.Instance != null && NetworkExtractionFloorTimer.Instance.HasPlayerVisited(playerId);
+            bool isExtracted = isInsideVehicle || hasVisitedExtractionFloor;
+
+            if (!alreadyDeadOrDowned && isExtracted)
             {
                 survivorCount++;
-                survivorHeldKeys[playerId] = ExtractPlayerItemKeys(playerSetup);
+                List<string> keys = ExtractPlayerItemKeys(playerSetup);
+                survivorHeldKeys[playerId] = keys;
+                Debug.Log($"[StageGameManager] Player {playerId} 生還！持ち帰りアイテム: [{string.Join(", ", keys)}]");
             }
             else if (!alreadyDeadOrDowned)
             {
@@ -239,7 +246,6 @@ public class StageGameManager : NetworkBehaviour
             }
         }
 
-        // 購入済み台帳を更新（生還者が持っていた購入品は所持継続、それ以外の購入品も未所持扱いで引き継ぎ）
         GameProgressData.UpdateHoldersAfterStage(survivorHeldKeys);
 
         StartCoroutine(TransitionAfterDayEndRoutine(survivorCount));
@@ -260,6 +266,9 @@ public class StageGameManager : NetworkBehaviour
                 foreach (var item in items)
                 {
                     if (item == null) continue;
+                    if (item.gameObject.name == "BladeDedicatedSlotBlocker") continue;
+                    if (item.GetComponentInParent<TreasureItem>() != null) continue;
+
                     keys.Add(IdentifyItemKey(item.gameObject));
                 }
             }
@@ -270,25 +279,39 @@ public class StageGameManager : NetworkBehaviour
     private string IdentifyItemKey(GameObject itemObj)
     {
         WeaponItem weapon = itemObj.GetComponentInParent<WeaponItem>();
+        if (weapon == null)
+        {
+            weapon = itemObj.GetComponentInChildren<WeaponItem>(true);
+        }
+
         if (weapon != null)
         {
             FieldInfo attackTypeField = typeof(WeaponItem).GetField("attackType", BindingFlags.NonPublic | BindingFlags.Instance);
             if (attackTypeField != null)
             {
                 WeaponItem.AttackType type = (WeaponItem.AttackType)attackTypeField.GetValue(weapon);
-                return type.ToString(); // "Bat", "Spear", "Whip" を自動で返す
+                return type.ToString();
             }
             return "Bat";
         }
 
-        return itemObj.name.Replace("(Clone)", "").Trim();
+        return NormalizeItemKey(itemObj.name.Replace("(Clone)", "").Trim());
+    }
+
+    private string NormalizeItemKey(string rawKey)
+    {
+        if (rawKey.Equals("BatPickup", StringComparison.OrdinalIgnoreCase)) return "Bat";
+        if (rawKey.Equals("SpearPickup", StringComparison.OrdinalIgnoreCase)) return "Spear";
+        if (rawKey.Equals("WhipPickup", StringComparison.OrdinalIgnoreCase)) return "Whip";
+        return rawKey;
     }
 
     private bool TryGetPrefabForKey(string key, out NetworkPrefabRef prefab)
     {
+        string normalized = NormalizeItemKey(key);
         foreach (var entry in purchasableItemPrefabs)
         {
-            if (entry.itemKey == key && entry.prefab.IsValid)
+            if ((entry.itemKey == key || entry.itemKey == normalized) && entry.prefab.IsValid)
             {
                 prefab = entry.prefab;
                 return true;
@@ -301,17 +324,40 @@ public class StageGameManager : NetworkBehaviour
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_GiveRestoredItemToOwner(NetworkId playerId, NetworkId itemId)
     {
-        if (Runner.TryFindObject(playerId, out NetworkObject playerNetObj) &&
-            Runner.TryFindObject(itemId, out NetworkObject itemNetObj))
-        {
-            if (!playerNetObj.HasInputAuthority) return;
+        StartCoroutine(GiveRestoredItemRoutine(playerId, itemId));
+    }
 
-            PlayerInventory inv = playerNetObj.GetComponentInChildren<PlayerInventory>(true);
-            PickupItem pickup = itemNetObj.GetComponentInChildren<PickupItem>(true);
-            if (inv != null && pickup != null)
+    private IEnumerator GiveRestoredItemRoutine(NetworkId playerId, NetworkId itemId)
+    {
+        float timeout = 1.5f;
+        while (timeout > 0f)
+        {
+            if (Runner != null &&
+                Runner.TryFindObject(playerId, out NetworkObject playerNetObj) &&
+                Runner.TryFindObject(itemId, out NetworkObject itemNetObj))
             {
-                inv.AddItem(pickup);
+                if (!playerNetObj.HasInputAuthority) yield break;
+
+                PlayerInventory inv = playerNetObj.GetComponentInChildren<PlayerInventory>(true);
+                PickupItem pickup = itemNetObj.GetComponentInChildren<PickupItem>(true);
+                if (inv != null && pickup != null)
+                {
+                    foreach (var b in itemNetObj.GetComponentsInChildren<UnityEngine.Behaviour>(true))
+                    {
+                        if (b != null && b.GetType().Name == "BatProximityPickup")
+                        {
+                            b.enabled = false;
+                        }
+                    }
+
+                    inv.AddItem(pickup);
+                    Debug.Log($"[StageGameManager] 持ち越しアイテム '{pickup.name}' をインベントリへ復元完了！");
+                }
+                yield break;
             }
+
+            timeout -= Time.deltaTime;
+            yield return null;
         }
     }
 
@@ -328,7 +374,7 @@ public class StageGameManager : NetworkBehaviour
 
             if (playerNetObj.HasInputAuthority && statusMessageText != null)
             {
-                statusMessageText.text = "時間切れ！帰りの車に乗り遅れたため死亡しました...";
+                statusMessageText.text = "時間切れ！脱出に間に合わなかったため死亡しました...";
             }
         }
     }
@@ -341,7 +387,7 @@ public class StageGameManager : NetworkBehaviour
 
         if (survivorCount <= 0)
         {
-            GameProgressData.SetGameOverReason("帰りの車に誰も乗れず全滅しました");
+            GameProgressData.SetGameOverReason("誰も脱出できず全滅しました");
             BroadcastProgressToAll();
             yield return new WaitForSeconds(0.2f);
             NetworkManager.Instance.LoadSceneWithLoadingScreen(NetworkManager.GAMEOVER_SCENE_INDEX);

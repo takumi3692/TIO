@@ -56949,6 +56949,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 106282, guid: 548a40efc092c6f408cc4d1691b171cc, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1348722559}
+    - targetCorrespondingSourceObject: {fileID: 106282, guid: 548a40efc092c6f408cc4d1691b171cc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1348722561}
+    - targetCorrespondingSourceObject: {fileID: 106282, guid: 548a40efc092c6f408cc4d1691b171cc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1348722560}
   m_SourcePrefab: {fileID: 100100000, guid: 548a40efc092c6f408cc4d1691b171cc, type: 3}
 --- !u!4 &1348722556 stripped
 Transform:
@@ -57000,6 +57006,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.000002, y: 0.1817455, z: 4}
   m_Center: {x: -0.00000011920929, y: 0.0908726, z: 0.00000047683716}
+--- !u!114 &1348722560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348722557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fef2d87b70d8be64090cc840d30e50e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkExtractionFloorTimer
+--- !u!114 &1348722561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348722557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 213658158
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1348722560}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &1351114961
 GameObject:
   m_ObjectHideFlags: 0
@@ -58482,7 +58520,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56d485a79a535424e807eda467698858, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageGameManager
-  dayTimeLimit: 30
+  dayTimeLimit: 600
   initialQuota: 300
   quotaIncrease: 200
   customDailyQuotas: 
@@ -64366,7 +64404,8 @@ MonoBehaviour:
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262146
-  NestedObjects: []
+  NestedObjects:
+  - {fileID: 1348722561}
   NetworkedBehaviours:
   - {fileID: 1540320573}
   ForceRemoteRenderTimeframe: 0
@@ -84783,6 +84822,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1998985856}
   - component: {fileID: 1998985855}
+  - component: {fileID: 1998985858}
+  - component: {fileID: 1998985857}
   m_Layer: 0
   m_Name: EnemySpawner
   m_TagString: Untagged
@@ -84854,6 +84895,38 @@ Transform:
   - {fileID: 1194400949}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1998985857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1998985854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1df0688f90fe95e4a9595f4957de4f05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemySpawner
+--- !u!114 &1998985858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1998985854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1284650700
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1998985857}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &1998991272
 GameObject:
   m_ObjectHideFlags: 0

@@ -8,6 +8,7 @@ public static class GameProgressData
         public int uid;
         public string itemKey;
         public int holderPlayerId; // -1 = 未所持（指定場所にスポーン）、0以上 = 生還者が所持中
+        public bool isPurchased;   // true = ショップ購入品（永久資産）、false = 現地調達品（ロストで消滅）
     }
 
     public class PlayerUpgradeState
@@ -83,24 +84,31 @@ public static class GameProgressData
         {
             uid = _nextItemUid++,
             itemKey = itemKey,
-            holderPlayerId = -1
+            holderPlayerId = -1,
+            isPurchased = true
         });
     }
 
     public static int GetPurchasedItemCount(string itemKey = null)
     {
-        if (string.IsNullOrEmpty(itemKey)) return _purchasedItems.Count;
-
         int count = 0;
         foreach (var rec in _purchasedItems)
         {
-            if (rec.itemKey == itemKey) count++;
+            if (!rec.isPurchased) continue;
+            if (string.IsNullOrEmpty(itemKey) || rec.itemKey == itemKey)
+            {
+                count++;
+            }
         }
         return count;
     }
 
     public static void UpdateHoldersAfterStage(Dictionary<int, List<string>> survivorHeldKeys)
     {
+        // 1. 現地調達品（isPurchased == false）は一旦すべてリセット（ロスト・置いてきた場合は消滅）
+        _purchasedItems.RemoveAll(rec => !rec.isPurchased);
+
+        // 2. ショップ購入品（isPurchased == true）の所持状態をリセット
         foreach (var rec in _purchasedItems)
         {
             rec.holderPlayerId = -1;
@@ -108,6 +116,7 @@ public static class GameProgressData
 
         if (survivorHeldKeys == null) return;
 
+        // 3. 生還者が帰還時にインベントリに持っていたアイテムを反映
         foreach (var kvp in survivorHeldKeys)
         {
             int playerId = kvp.Key;
@@ -116,13 +125,31 @@ public static class GameProgressData
 
             foreach (string key in heldKeys)
             {
+                bool matchedPurchased = false;
+
+                // まずショップ購入品の未割り当て枠があれば優先して紐づける
                 for (int i = 0; i < _purchasedItems.Count; i++)
                 {
-                    if (_purchasedItems[i].holderPlayerId == -1 && _purchasedItems[i].itemKey == key)
+                    if (_purchasedItems[i].isPurchased &&
+                        _purchasedItems[i].holderPlayerId == -1 &&
+                        _purchasedItems[i].itemKey == key)
                     {
                         _purchasedItems[i].holderPlayerId = playerId;
+                        matchedPurchased = true;
                         break;
                     }
+                }
+
+                // 購入品に該当が無ければ「ステージ内で拾った現地調達品」として生還者持ち越し登録
+                if (!matchedPurchased)
+                {
+                    _purchasedItems.Add(new PurchasedItemRecord
+                    {
+                        uid = _nextItemUid++,
+                        itemKey = key,
+                        holderPlayerId = playerId,
+                        isPurchased = false
+                    });
                 }
             }
         }
@@ -186,7 +213,8 @@ public static class GameProgressData
         List<string> entries = new List<string>();
         foreach (var rec in _purchasedItems)
         {
-            entries.Add($"{rec.uid}:{rec.itemKey}:{rec.holderPlayerId}");
+            int pFlag = rec.isPurchased ? 1 : 0;
+            entries.Add($"{rec.uid}:{rec.itemKey}:{rec.holderPlayerId}:{pFlag}");
         }
         return string.Join("|", entries);
     }
@@ -201,15 +229,22 @@ public static class GameProgressData
         foreach (string e in entries)
         {
             string[] parts = e.Split(':');
-            if (parts.Length == 3 &&
+            if (parts.Length >= 3 &&
                 int.TryParse(parts[0], out int uid) &&
                 int.TryParse(parts[2], out int holderId))
             {
+                bool isPurchased = true;
+                if (parts.Length >= 4 && int.TryParse(parts[3], out int pFlag))
+                {
+                    isPurchased = (pFlag == 1);
+                }
+
                 _purchasedItems.Add(new PurchasedItemRecord
                 {
                     uid = uid,
                     itemKey = parts[1],
-                    holderPlayerId = holderId
+                    holderPlayerId = holderId,
+                    isPurchased = isPurchased
                 });
                 if (uid >= _nextItemUid) _nextItemUid = uid + 1;
             }
