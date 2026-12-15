@@ -9,12 +9,17 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private int maxHealth = 100;
 
     [Header("Hit Effect Settings")]
-    [SerializeField] private ParticleSystem hitParticlePrefab; // ヒット時の火花・エフェクトプレファブ
-    [SerializeField] private Transform hitEffectPoint;          // 発生位置（未設定なら敵の中心付近）
-    [SerializeField] private float hitFlashDuration = 0.08f;  // フラッシュする時間
-    [SerializeField] private Color hitFlashColor = Color.white; // フラッシュ色
+    [SerializeField] private ParticleSystem hitParticlePrefab;
+    [SerializeField] private Transform hitEffectPoint;
+    [SerializeField] private float hitFlashDuration = 0.08f;
+    [SerializeField] private Color hitFlashColor = Color.white;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip hitClip;
+
+    [Header("Broken / Death Effect Settings")]
+    [SerializeField] private ParticleSystem breakParticlePrefab; // 壊れた瞬間のエフェクトプレファブ
+    [SerializeField] private Transform breakEffectPoint;        // 発生位置（未設定なら敵の中心付近）
+    [SerializeField] private AudioClip breakClip;               // 壊れたときの効果音
 
     [Header("Death Settings")]
     [SerializeField] private string brokenTriggerName = "Broken";
@@ -85,7 +90,6 @@ public class EnemyHealth : MonoBehaviour
 
     private void PlayHitEffect()
     {
-        // 1. ヒットパーティクル生成
         if (hitParticlePrefab != null)
         {
             Vector3 spawnPos = hitEffectPoint != null
@@ -100,13 +104,11 @@ public class EnemyHealth : MonoBehaviour
             Destroy(fx.gameObject, lifeTime);
         }
 
-        // 2. ヒットSE再生
         if (audioSource != null && hitClip != null)
         {
             audioSource.PlayOneShot(hitClip);
         }
 
-        // 3. マテリアルフラッシュ
         if (renderers != null && renderers.Length > 0)
         {
             if (flashCoroutine != null)
@@ -114,6 +116,28 @@ public class EnemyHealth : MonoBehaviour
                 StopCoroutine(flashCoroutine);
             }
             flashCoroutine = StartCoroutine(HitFlashRoutine());
+        }
+    }
+
+    private void PlayBreakEffect()
+    {
+        if (breakParticlePrefab != null)
+        {
+            Vector3 spawnPos = breakEffectPoint != null
+                ? breakEffectPoint.position
+                : transform.position + Vector3.up * 1.0f;
+
+            ParticleSystem fx = Instantiate(breakParticlePrefab, spawnPos, Quaternion.identity);
+            fx.Play();
+
+            var main = fx.main;
+            float lifeTime = main.duration + main.startLifetime.constantMax + 0.5f;
+            Destroy(fx.gameObject, lifeTime);
+        }
+
+        if (audioSource != null && breakClip != null)
+        {
+            audioSource.PlayOneShot(breakClip);
         }
     }
 
@@ -194,6 +218,9 @@ public class EnemyHealth : MonoBehaviour
                 if (col != null) col.enabled = false;
             }
         }
+
+        // 壊れた瞬間のエフェクトを再生
+        PlayBreakEffect();
 
         if (animator != null && !string.IsNullOrEmpty(brokenTriggerName))
         {
