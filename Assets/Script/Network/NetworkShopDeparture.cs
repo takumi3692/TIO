@@ -10,12 +10,9 @@ public class NetworkShopDeparture : NetworkBehaviour
     [SerializeField] private WallSwitchTrigger wallSwitch;
     [SerializeField] private StageExitZone exitZone;
 
-    [Header("動作モード（false = ショップからステージへ出発 / true = ステージから帰還）")]
-    [SerializeField] private bool isStageReturnZone = false;
-
     [Header("カウントダウンと遷移先設定")]
     [SerializeField] private float countdownDuration = 5.0f;
-    [SerializeField] private int nextStageSceneIndex = NetworkManager.STAGE_SCENE_INDEX;
+    [SerializeField] private int nextStageSceneIndex = NetworkManager.STAGE_SCENE_INDEX; // 4 = 5,Stage
 
     [Networked] private NetworkBool SyncedSwitchPressed { get; set; }
     [Networked] private NetworkBool SyncedIsCounting { get; set; }
@@ -56,6 +53,7 @@ public class NetworkShopDeparture : NetworkBehaviour
         _localShownSecond = -1;
         _localTransitionApplied = false;
 
+        // ローカル側のStageExitZoneが独自にカウント(9999等)を動かさないようコンポーネントを停止
         if (exitZone != null)
         {
             exitZone.enabled = false;
@@ -84,6 +82,7 @@ public class NetworkShopDeparture : NetworkBehaviour
     {
         if (!_isSpawned || !HasStateAuthority || SyncedIsDeparting || !SyncedSwitchPressed) return;
 
+        // 最初からゾーン内に立っていたプレイヤーも含めて毎フレーム判定
         bool allInside = AreAllPlayersInZone();
 
         if (allInside)
@@ -121,6 +120,7 @@ public class NetworkShopDeparture : NetworkBehaviour
     {
         if (!_isSpawned || Object == null || !Object.IsValid) return;
 
+        // 1. スイッチが押されたらサーバーへ同期
         if (!SyncedSwitchPressed && wallSwitch != null && _isPressedField != null)
         {
             bool localPressed = (bool)_isPressedField.GetValue(wallSwitch);
@@ -137,6 +137,7 @@ public class NetworkShopDeparture : NetworkBehaviour
             }
         }
 
+        // 2. スイッチ押下・床の発光を全端末へ反映
         if (SyncedSwitchPressed && !_localSwitchApplied)
         {
             _localSwitchApplied = true;
@@ -151,6 +152,7 @@ public class NetworkShopDeparture : NetworkBehaviour
             }
         }
 
+        // 3. カウントダウンUIの開始・秒数更新・キャンセルを全端末へ反映
         if (SyncedIsCounting && !SyncedIsDeparting)
         {
             if (!_localCountingApplied)
@@ -173,6 +175,7 @@ public class NetworkShopDeparture : NetworkBehaviour
             if (exitZone != null) exitZone.onCountdownCancelled?.Invoke();
         }
 
+        // 4. 発車演出を全端末へ反映
         if (SyncedIsDeparting && !_localTransitionApplied)
         {
             _localTransitionApplied = true;
@@ -192,14 +195,6 @@ public class NetworkShopDeparture : NetworkBehaviour
         foreach (var p in players)
         {
             if (p == null || p.Object == null || !p.Object.IsValid) continue;
-
-            // ステージ帰還モード時は生存しているプレイヤーのみカウント対象にする
-            if (isStageReturnZone)
-            {
-                PlayerHealth hp = p.GetComponentInChildren<PlayerHealth>(true);
-                if (hp != null && (hp.IsDead || hp.IsDowned)) continue;
-            }
-
             validPlayerCount++;
 
             CharacterController cc = p.GetComponentInChildren<CharacterController>(true);
@@ -243,12 +238,6 @@ public class NetworkShopDeparture : NetworkBehaviour
 
     private IEnumerator DepartRoutine()
     {
-        if (isStageReturnZone && StageGameManager.Instance != null)
-        {
-            StageGameManager.Instance.EndDaySequence();
-            yield break;
-        }
-
         RPC_SyncAllBeforeStage(
             GameProgressData.CurrentDay,
             GameProgressData.CurrentQuota,
