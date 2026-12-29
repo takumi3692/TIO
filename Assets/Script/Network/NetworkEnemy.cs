@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 using Fusion;
 using UnityEngine;
@@ -8,61 +9,99 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NetworkObject))]
 public class NetworkEnemy : NetworkBehaviour
 {
-    // EnemyHealthがクライアント側等で勝手にDestroy(gameObject)するのを防ぐための安全バッファ
     private const int HEALTH_BUFFER = 10000;
 
     [Networked] private Vector3 SyncedPosition { get; set; }
     [Networked] private Quaternion SyncedRotation { get; set; }
+    [Networked] private float SyncedMoveSpeed { get; set; }
     [Networked] private int SyncedHealth { get; set; }
+    [Networked] private NetworkBool SyncedIsDead { get; set; }
 
     private EnemyAIController _aiController;
     private NavMeshAgent _navAgent;
     private EnemyHealth _enemyHealth;
+    private Animator _animator;
 
     private FieldInfo _maxHealthField;
     private FieldInfo _currentHealthField;
+    private FieldInfo _keepCorpseField;
+    private FieldInfo _destroyDelayField;
+    private FieldInfo _isAttackingField;
+    private MethodInfo _playHitEffectMethod;
+    private MethodInfo _dieMethod;
 
     private int _actualHealth;
+    private bool _originalKeepCorpse = true;
+    private float _originalDestroyDelay = 10f;
     private bool _isSpawned = false;
     private bool _isDead = false;
+    private bool _wasAttacking = false;
+    private float _lastLocalHitEffectTime = -999f;
 
     private void Awake()
     {
         _aiController = GetComponent<EnemyAIController>();
         _navAgent = GetComponent<NavMeshAgent>();
         _enemyHealth = GetComponent<EnemyHealth>();
+        _animator = GetComponentInChildren<Animator>();
 
         BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         _maxHealthField = typeof(EnemyHealth).GetField("maxHealth", flags);
         _currentHealthField = typeof(EnemyHealth).GetField("currentHealth", flags);
+        _keepCorpseField = typeof(EnemyHealth).GetField("keepCorpse", flags);
+        _destroyDelayField = typeof(EnemyHealth).GetField("destroyDelay", flags);
+        _isAttackingField = typeof(EnemyAIController).GetField("isAttacking", flags);
+        _playHitEffectMethod = typeof(EnemyHealth).GetMethod("PlayHitEffect", flags);
+        _dieMethod = typeof(EnemyHealth).GetMethod("Die", flags);
+
+        // 友達のEnemyHealth側で勝手にDestroy(gameObject)が走らないよう、元の設定を控えた上でkeepCorpseをtrueにする
+        if (_enemyHealth != null)
+        {
+            if (_keepCorpseField != null)
+            {
+                _originalKeepCorpse = (bool)_keepCorpseField.GetValue(_enemyHealth);
+                _keepCorpseField.SetValue(_enemyHealth, true);
+            }
+            if (_destroyDelayField != null)
+            {
+                _originalDestroyDelay = (float)_destroyDelayField.GetValue(_enemyHealth);
+            }
+        }
     }
 
     public override void Spawned()
     {
         _isSpawned = true;
         _isDead = false;
+        _wasAttacking = false;
 
         int maxHp = (_maxHealthField != null) ? (int)_maxHealthField.GetValue(_enemyHealth) : 100;
 
         if (HasStateAuthority)
         {
-            // ホストだけがAI思考とNavMesh移動を行う
             if (_aiController != null) _aiController.enabled = true;
             if (_navAgent != null) _navAgent.enabled = true;
 
             _actualHealth = maxHp;
             SyncedHealth = maxHp;
+            SyncedIsDead = false;
             SyncedPosition = transform.position;
             SyncedRotation = transform.rotation;
+            SyncedMoveSpeed = 0f;
         }
         else
         {
-            // クライアントはローカルAIとNavMeshを止めてホストの座標に追従する
             if (_aiController != null) _aiController.enabled = false;
             if (_navAgent != null) _navAgent.enabled = false;
 
             transform.position = SyncedPosition;
             transform.rotation = SyncedRotation;
+
+            if (SyncedIsDead)
+            {
+                _isDead = true;
+                InvokeEnemyDie();
+            }
         }
 
         SetBufferedHealth(HasStateAuthority ? _actualHealth : SyncedHealth);
@@ -81,6 +120,7 @@ public class NetworkEnemy : NetworkBehaviour
         {
             SyncedPosition = transform.position;
             SyncedRotation = transform.rotation;
+            SyncedMoveSpeed = (_navAgent != null) ? _navAgent.velocity.magnitude : 0f;
         }
     }
 
@@ -88,10 +128,27 @@ public class NetworkEnemy : NetworkBehaviour
     {
         if (!_isSpawned || _isDead) return;
 
-        if (!HasStateAuthority)
+        if (HasStateAuthority)
+        {
+            if (_aiController != null && _isAttackingField != null)
+            {
+                bool attacking = (bool)_isAttackingField.GetValue(_aiController);
+                if (attacking && !_wasAttacking)
+                {
+                    RPC_PlayAttackAnimation();
+                }
+                _wasAttacking = attacking;
+            }
+        }
+        else
         {
             transform.position = Vector3.Lerp(transform.position, SyncedPosition, Time.deltaTime * 15f);
             transform.rotation = Quaternion.Slerp(transform.rotation, SyncedRotation, Time.deltaTime * 15f);
+
+            if (_animator != null)
+            {
+                _animator.SetFloat("speed", SyncedMoveSpeed);
+            }
         }
     }
 
@@ -103,17 +160,17 @@ public class NetworkEnemy : NetworkBehaviour
         int expectedRaw = HEALTH_BUFFER + currentDisplayHp;
         int rawHealth = (int)_currentHealthField.GetValue(_enemyHealth);
 
-        // EnemyHealth.Start() で maxHealth にリセットされた直後ならバッファを再設定
         if (rawHealth < HEALTH_BUFFER - 5000)
         {
             SetBufferedHealth(currentDisplayHp);
             return;
         }
 
-        // バット攻撃や投擲アイテムによってローカルHPが減ったことを検知
         if (rawHealth < expectedRaw)
         {
             int damageTaken = expectedRaw - rawHealth;
+            // 攻撃したローカル画面ではTakeDamage内で既にPlayHitEffectが再生済み
+            _lastLocalHitEffectTime = Time.time;
 
             if (HasStateAuthority)
             {
@@ -121,7 +178,6 @@ public class NetworkEnemy : NetworkBehaviour
             }
             else
             {
-                // クライアント側はローカルHPを戻し、ホストへダメージを報告する
                 SetBufferedHealth(SyncedHealth);
                 RPC_RequestDamage(damageTaken);
             }
@@ -146,15 +202,69 @@ public class NetworkEnemy : NetworkBehaviour
         SyncedHealth = _actualHealth;
         SetBufferedHealth(_actualHealth);
 
-        if (_actualHealth <= 0)
+        if (_actualHealth > 0)
+        {
+            RPC_PlayHitEffect();
+        }
+        else
         {
             _isDead = true;
-            Debug.Log($"[NetworkEnemy] {gameObject.name} を撃破しました！");
+            SyncedIsDead = true;
+            RPC_PlayDeathEffect();
 
-            if (Object != null && Object.IsValid)
+            if (!_originalKeepCorpse)
             {
-                Runner.Despawn(Object);
+                StartCoroutine(DespawnAfterDelayRoutine(_originalDestroyDelay));
             }
+        }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayAttackAnimation()
+    {
+        if (HasStateAuthority || _isDead) return;
+        if (_animator != null)
+        {
+            _animator.SetTrigger("Attack");
+        }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayHitEffect()
+    {
+        if (_isDead) return;
+
+        // 自分の画面で直前にローカル再生済みなら二重再生を防ぐ
+        if (Time.time - _lastLocalHitEffectTime < 0.15f) return;
+
+        _lastLocalHitEffectTime = Time.time;
+        if (_enemyHealth != null && _playHitEffectMethod != null)
+        {
+            _playHitEffectMethod.Invoke(_enemyHealth, null);
+        }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayDeathEffect()
+    {
+        _isDead = true;
+        InvokeEnemyDie();
+    }
+
+    private void InvokeEnemyDie()
+    {
+        if (_enemyHealth != null && _dieMethod != null)
+        {
+            _dieMethod.Invoke(_enemyHealth, null);
+        }
+    }
+
+    private IEnumerator DespawnAfterDelayRoutine(float delay)
+    {
+        yield return new WaitForSeconds(Mathf.Max(0.1f, delay));
+        if (HasStateAuthority && Object != null && Object.IsValid && Runner != null)
+        {
+            Runner.Despawn(Object);
         }
     }
 

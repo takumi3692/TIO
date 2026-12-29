@@ -4,18 +4,24 @@ using UnityEngine;
 
 public class NetworkPlayerHealth : NetworkBehaviour
 {
+    private const float PENDING_REPORT_TIMEOUT = 0.5f;
+
     [Networked] public int SyncedHealth { get; set; }
     [Networked] public NetworkBool SyncedIsDowned { get; set; }
 
     private PlayerHealth _playerHealth;
     private FieldInfo _currentHealthField;
-    private FieldInfo _isDownedField;
     private MethodInfo _updateHpBarMethod;
     private MethodInfo _enterDownedMethod;
+    private MethodInfo _playDamageEffectMethod;
 
     private bool _isSpawned = false;
     private int _lastLocalHealth = -1;
     private bool _lastLocalDowned = false;
+
+    private bool _hasPendingClientReport = false;
+    private int _pendingReportedHealth = -1;
+    private float _pendingReportTime = 0f;
 
     private void Awake()
     {
@@ -23,14 +29,18 @@ public class NetworkPlayerHealth : NetworkBehaviour
 
         BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         _currentHealthField = typeof(PlayerHealth).GetField("currentHealth", flags);
-        _isDownedField = typeof(PlayerHealth).GetField("isDowned", flags);
         _updateHpBarMethod = typeof(PlayerHealth).GetMethod("UpdateHPBar", flags);
         _enterDownedMethod = typeof(PlayerHealth).GetMethod("EnterDownedState", flags);
+        _playDamageEffectMethod = typeof(PlayerHealth).GetMethod("PlayDamageEffect", flags);
     }
 
     public override void Spawned()
     {
         _isSpawned = true;
+        _hasPendingClientReport = false;
+        _pendingReportedHealth = -1;
+        _pendingReportTime = 0f;
+
         if (_playerHealth == null) return;
 
         int maxHp = _playerHealth.MaxHealth;
@@ -79,13 +89,35 @@ public class NetworkPlayerHealth : NetworkBehaviour
                 _lastLocalDowned = true;
             }
         }
-        // 2. 操作本人（InputAuthority・クライアント）は落下エリア(AbyssKillZone)や回復・K/Hキーの変化をホストへ報告する
+        // 2. 操作本人（クライアント）は落下エリア(AbyssKillZone)や回復・K/Hキーの変化をホストへ報告する
         else if (HasInputAuthority)
         {
-            if (localHp != _lastLocalHealth)
+            if (localHp != _lastLocalHealth || (localDowned && !_lastLocalDowned))
             {
-                _lastLocalHealth = localHp;
-                RPC_ReportHealthFromOwner(localHp);
+                int reportHp = localDowned ? 0 : localHp;
+                _lastLocalHealth = reportHp;
+                _lastLocalDowned = localDowned;
+                _hasPendingClientReport = true;
+                _pendingReportedHealth = reportHp;
+                _pendingReportTime = Time.time;
+                RPC_ReportHealthFromOwner(reportHp);
+            }
+
+            // サーバーから報告が反映されるまでの間、古い同期値による一瞬の巻き戻しを防ぐ
+            if (_hasPendingClientReport)
+            {
+                bool serverAcked = (SyncedHealth == _pendingReportedHealth) && (!localDowned || SyncedIsDowned);
+                bool serverForcedDown = SyncedIsDowned && !localDowned;
+                bool timedOut = (Time.time - _pendingReportTime) >= PENDING_REPORT_TIMEOUT;
+
+                if (serverAcked || serverForcedDown || timedOut)
+                {
+                    _hasPendingClientReport = false;
+                }
+                else
+                {
+                    return;
+                }
             }
         }
 
@@ -100,6 +132,7 @@ public class NetworkPlayerHealth : NetworkBehaviour
     private void RPC_ReportHealthFromOwner(int reportedHealth)
     {
         if (!HasStateAuthority || _playerHealth == null) return;
+        if (_playerHealth.IsDowned || _playerHealth.IsDead || SyncedIsDowned) return;
 
         int clamped = Mathf.Clamp(reportedHealth, 0, _playerHealth.MaxHealth);
         SyncedHealth = clamped;
@@ -128,17 +161,11 @@ public class NetworkPlayerHealth : NetworkBehaviour
             _updateHpBarMethod.Invoke(_playerHealth, null);
         }
 
-        // 自分の操作キャラでHPが減った場合はダメージフラッシュ演出を再生
-        if (HasInputAuthority && targetHp < prevHp)
+        if (HasInputAuthority && targetHp < prevHp && _playDamageEffectMethod != null)
         {
-            MethodInfo flashMethod = typeof(PlayerHealth).GetMethod("PlayDamageEffect", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (flashMethod != null)
-            {
-                flashMethod.Invoke(_playerHealth, null);
-            }
+            _playDamageEffectMethod.Invoke(_playerHealth, null);
         }
 
-        // ダウン状態になった瞬間なら、全端末で EnterDownedState() を呼んで操作停止＆Downアニメーションを再生
         if (targetDowned && !_playerHealth.IsDowned && !_playerHealth.IsDead)
         {
             if (_enterDownedMethod != null)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ public static class GameProgressData
         public int uid;
         public string itemKey;
         public int holderPlayerId; // -1 = 未所持（指定場所にスポーン）、0以上 = 生還者が所持中
+        public bool isPurchased;   // true = ショップ購入品（落としても次回スポーン）、false = 現地調達品（生還者が持っていた時のみ持ち越し）
     }
 
     public class PlayerUpgradeState
@@ -82,8 +84,9 @@ public static class GameProgressData
         _purchasedItems.Add(new PurchasedItemRecord
         {
             uid = _nextItemUid++,
-            itemKey = itemKey,
-            holderPlayerId = -1
+            itemKey = NormalizeKey(itemKey),
+            holderPlayerId = -1,
+            isPurchased = true
         });
     }
 
@@ -91,10 +94,11 @@ public static class GameProgressData
     {
         if (string.IsNullOrEmpty(itemKey)) return _purchasedItems.Count;
 
+        string normalized = NormalizeKey(itemKey);
         int count = 0;
         foreach (var rec in _purchasedItems)
         {
-            if (rec.itemKey == itemKey) count++;
+            if (NormalizeKey(rec.itemKey) == normalized) count++;
         }
         return count;
     }
@@ -106,26 +110,55 @@ public static class GameProgressData
             rec.holderPlayerId = -1;
         }
 
-        if (survivorHeldKeys == null) return;
-
-        foreach (var kvp in survivorHeldKeys)
+        if (survivorHeldKeys != null)
         {
-            int playerId = kvp.Key;
-            List<string> heldKeys = kvp.Value;
-            if (heldKeys == null) continue;
-
-            foreach (string key in heldKeys)
+            foreach (var kvp in survivorHeldKeys)
             {
-                for (int i = 0; i < _purchasedItems.Count; i++)
+                int playerId = kvp.Key;
+                List<string> heldKeys = kvp.Value;
+                if (heldKeys == null) continue;
+
+                foreach (string rawKey in heldKeys)
                 {
-                    if (_purchasedItems[i].holderPlayerId == -1 && _purchasedItems[i].itemKey == key)
+                    string key = NormalizeKey(rawKey);
+                    bool matchedExisting = false;
+
+                    for (int i = 0; i < _purchasedItems.Count; i++)
                     {
-                        _purchasedItems[i].holderPlayerId = playerId;
-                        break;
+                        if (_purchasedItems[i].holderPlayerId == -1 && NormalizeKey(_purchasedItems[i].itemKey) == key)
+                        {
+                            _purchasedItems[i].holderPlayerId = playerId;
+                            matchedExisting = true;
+                            break;
+                        }
+                    }
+
+                    // ステージで拾って生還した現地調達武器も持ち越し台帳へ追加
+                    if (!matchedExisting)
+                    {
+                        _purchasedItems.Add(new PurchasedItemRecord
+                        {
+                            uid = _nextItemUid++,
+                            itemKey = key,
+                            holderPlayerId = playerId,
+                            isPurchased = false
+                        });
                     }
                 }
             }
         }
+
+        // 購入品ではなく誰にも持たれなかったアイテムは台帳から削除
+        _purchasedItems.RemoveAll(rec => !rec.isPurchased && rec.holderPlayerId < 0);
+    }
+
+    private static string NormalizeKey(string rawKey)
+    {
+        if (string.IsNullOrEmpty(rawKey)) return "";
+        if (rawKey.Equals("BatPickup", StringComparison.OrdinalIgnoreCase)) return "Bat";
+        if (rawKey.Equals("SpearPickup", StringComparison.OrdinalIgnoreCase)) return "Spear";
+        if (rawKey.Equals("WhipPickup", StringComparison.OrdinalIgnoreCase)) return "Whip";
+        return rawKey;
     }
 
     public static PlayerUpgradeState GetPlayerUpgrades(int playerId)
@@ -186,7 +219,8 @@ public static class GameProgressData
         List<string> entries = new List<string>();
         foreach (var rec in _purchasedItems)
         {
-            entries.Add($"{rec.uid}:{rec.itemKey}:{rec.holderPlayerId}");
+            int purchasedFlag = rec.isPurchased ? 1 : 0;
+            entries.Add($"{rec.uid}:{rec.itemKey}:{rec.holderPlayerId}:{purchasedFlag}");
         }
         return string.Join("|", entries);
     }
@@ -201,15 +235,22 @@ public static class GameProgressData
         foreach (string e in entries)
         {
             string[] parts = e.Split(':');
-            if (parts.Length == 3 &&
+            if (parts.Length >= 3 &&
                 int.TryParse(parts[0], out int uid) &&
                 int.TryParse(parts[2], out int holderId))
             {
+                bool purchased = true;
+                if (parts.Length >= 4 && int.TryParse(parts[3], out int flag))
+                {
+                    purchased = (flag == 1);
+                }
+
                 _purchasedItems.Add(new PurchasedItemRecord
                 {
                     uid = uid,
                     itemKey = parts[1],
-                    holderPlayerId = holderId
+                    holderPlayerId = holderId,
+                    isPurchased = purchased
                 });
                 if (uid >= _nextItemUid) _nextItemUid = uid + 1;
             }

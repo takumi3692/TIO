@@ -21,6 +21,11 @@ public class NetworkShopDeparture : NetworkBehaviour
 
     private Collider _zoneCollider;
     private FieldInfo _isPressedField;
+    private FieldInfo _hasPlayerInsideField;
+    private FieldInfo _wallSwitchExitZoneField;
+    private FieldInfo _wallSwitchPromptUIField;
+    private FieldInfo _wallSwitchRendererField;
+    private FieldInfo _wallSwitchPressedColorField;
     private MethodInfo _setGlowingMethod;
 
     private float _remainingTime;
@@ -33,16 +38,26 @@ public class NetworkShopDeparture : NetworkBehaviour
 
     private void Awake()
     {
+        BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        _isPressedField = typeof(WallSwitchTrigger).GetField("isPressed", flags);
+        _hasPlayerInsideField = typeof(WallSwitchTrigger).GetField("hasPlayerInside", flags);
+        _wallSwitchExitZoneField = typeof(WallSwitchTrigger).GetField("exitZone", flags);
+        _wallSwitchPromptUIField = typeof(WallSwitchTrigger).GetField("promptUI", flags);
+        _wallSwitchRendererField = typeof(WallSwitchTrigger).GetField("switchRenderer", flags);
+        _wallSwitchPressedColorField = typeof(WallSwitchTrigger).GetField("pressedColor", flags);
+
         if (wallSwitch == null) wallSwitch = FindFirstObjectByType<WallSwitchTrigger>();
+        if (exitZone == null && wallSwitch != null && _wallSwitchExitZoneField != null)
+        {
+            exitZone = _wallSwitchExitZoneField.GetValue(wallSwitch) as StageExitZone;
+        }
         if (exitZone == null) exitZone = GetComponent<StageExitZone>() ?? FindFirstObjectByType<StageExitZone>();
 
         if (exitZone != null)
         {
             _zoneCollider = exitZone.GetComponent<Collider>();
-            _setGlowingMethod = typeof(StageExitZone).GetMethod("SetGlowing", BindingFlags.NonPublic | BindingFlags.Instance);
+            _setGlowingMethod = typeof(StageExitZone).GetMethod("SetGlowing", flags);
         }
-
-        _isPressedField = typeof(WallSwitchTrigger).GetField("isPressed", BindingFlags.NonPublic | BindingFlags.Instance);
     }
 
     public override void Spawned()
@@ -53,9 +68,25 @@ public class NetworkShopDeparture : NetworkBehaviour
         _localShownSecond = -1;
         _localTransitionApplied = false;
 
-        // ローカル側のStageExitZoneが独自にカウント(9999等)を動かさないようコンポーネントを停止
+        // WallSwitchTrigger から直接 StageExitZone.EnableZone() が呼ばれてコルーチンが二重発火するのを防ぐ
+        if (wallSwitch != null && _wallSwitchExitZoneField != null)
+        {
+            if (exitZone == null)
+            {
+                exitZone = _wallSwitchExitZoneField.GetValue(wallSwitch) as StageExitZone;
+                if (exitZone != null)
+                {
+                    _zoneCollider = exitZone.GetComponent<Collider>();
+                    _setGlowingMethod = typeof(StageExitZone).GetMethod("SetGlowing", BindingFlags.NonPublic | BindingFlags.Instance);
+                }
+            }
+            _wallSwitchExitZoneField.SetValue(wallSwitch, null);
+        }
+
+        // ローカル側のStageExitZoneが独自にカウント・イベント発火しないよう完全停止
         if (exitZone != null)
         {
+            exitZone.StopAllCoroutines();
             exitZone.enabled = false;
             if (_setGlowingMethod != null)
             {
@@ -82,7 +113,6 @@ public class NetworkShopDeparture : NetworkBehaviour
     {
         if (!_isSpawned || !HasStateAuthority || SyncedIsDeparting || !SyncedSwitchPressed) return;
 
-        // 最初からゾーン内に立っていたプレイヤーも含めて毎フレーム判定
         bool allInside = AreAllPlayersInZone();
 
         if (allInside)
@@ -137,11 +167,11 @@ public class NetworkShopDeparture : NetworkBehaviour
             }
         }
 
-        // 2. スイッチ押下・床の発光を全端末へ反映
+        // 2. スイッチ押下・床の発光を全端末へ1回だけ反映
         if (SyncedSwitchPressed && !_localSwitchApplied)
         {
             _localSwitchApplied = true;
-            if (wallSwitch != null) wallSwitch.PressSwitch();
+            ApplyWallSwitchVisualPressed();
             if (exitZone != null)
             {
                 if (_setGlowingMethod != null)
@@ -180,6 +210,29 @@ public class NetworkShopDeparture : NetworkBehaviour
         {
             _localTransitionApplied = true;
             if (exitZone != null) exitZone.onStageTransition?.Invoke();
+        }
+    }
+
+    private void ApplyWallSwitchVisualPressed()
+    {
+        if (wallSwitch == null) return;
+
+        if (_isPressedField != null) _isPressedField.SetValue(wallSwitch, true);
+        if (_hasPlayerInsideField != null) _hasPlayerInsideField.SetValue(wallSwitch, false);
+
+        if (_wallSwitchPromptUIField != null)
+        {
+            GameObject prompt = _wallSwitchPromptUIField.GetValue(wallSwitch) as GameObject;
+            if (prompt != null) prompt.SetActive(false);
+        }
+
+        if (_wallSwitchRendererField != null && _wallSwitchPressedColorField != null)
+        {
+            Renderer r = _wallSwitchRendererField.GetValue(wallSwitch) as Renderer;
+            if (r != null)
+            {
+                r.material.color = (Color)_wallSwitchPressedColorField.GetValue(wallSwitch);
+            }
         }
     }
 

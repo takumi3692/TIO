@@ -28,11 +28,13 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
 
     private PlayerInventory _inventory;
     private NetworkPlayerSetup _playerSetup;
+    private NetworkCombatSync _combatSync;
     private PlayerHealth _playerHealth;
     private WeaponAttack _weaponAttack;
     private Camera _playerCamera;
 
     private FieldInfo _setupAnimatorField;
+    private FieldInfo _combatSyncAnimatorField;
     private FieldInfo _healthAnimatorField;
     private FieldInfo _weaponAttackAnimatorField;
     private FieldInfo _armBladeField;
@@ -55,12 +57,14 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
     {
         _inventory = GetComponentInChildren<PlayerInventory>(true);
         _playerSetup = GetComponent<NetworkPlayerSetup>();
+        _combatSync = GetComponentInChildren<NetworkCombatSync>(true);
         _playerHealth = GetComponentInChildren<PlayerHealth>(true);
         _weaponAttack = GetComponentInChildren<WeaponAttack>(true);
         _playerCamera = GetComponentInChildren<Camera>(true);
 
         BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         _setupAnimatorField = typeof(NetworkPlayerSetup).GetField("characterAnimator", flags);
+        _combatSyncAnimatorField = typeof(NetworkCombatSync).GetField("_animator", flags);
         _healthAnimatorField = typeof(PlayerHealth).GetField("playerAnimator", flags);
         _weaponAttackAnimatorField = typeof(WeaponAttack).GetField("playerAnimator", flags);
         _armBladeField = typeof(WeaponAttack).GetField("armBlade", flags);
@@ -291,7 +295,6 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
 
         List<Image> slotList = CollectCurrentSlotImages();
 
-        // キャンバス上のスロット枠が足りない場合、スロット改造プレハブから不足分をコピーして追加する
         if (slotList.Count > 0 && slotList.Count < targetSlots)
         {
             Transform slotContainer = slotList[0].transform.parent;
@@ -322,7 +325,6 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
                 }
                 else
                 {
-                    // フォールバック：直前のスロットを複製して隣に配置
                     Image lastSlot = slotList[slotList.Count - 1];
                     createdSlotObj = Instantiate(lastSlot.gameObject, slotContainer, false);
                     createdSlotObj.name = $"Slot ({nextIndex + 1})";
@@ -423,8 +425,6 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
             extracted = FindLeafSlotImages(invCanvas);
         }
 
-        // Instantiate時に参照が切れないよう、親Tempを破棄する前にコピー先を作るのは呼び出し側で行うため、
-        // ここでは直接コピー生成用のオブジェクトだけ残してTempを破棄する
         if (extracted != null && extracted.Count > 0)
         {
             List<Image> detachedClones = new List<Image>();
@@ -558,6 +558,7 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
             foundArmBlade.transform.localRotation = bRot;
             foundArmBlade.transform.localScale = bScale;
             SetLayerRecursively(foundArmBlade.gameObject, targetLayer);
+            ApplyScriptEnabledStateForRole(foundArmBlade.gameObject, HasInputAuthority);
         }
 
         extractedVisual.transform.SetParent(targetParent, false);
@@ -565,6 +566,9 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
         extractedVisual.transform.localRotation = localRot;
         extractedVisual.transform.localScale = localScale;
         SetLayerRecursively(extractedVisual, targetLayer);
+
+        // NetworkPlayerSetup と同じルールで、他プレイヤー側の不要なローカルスクリプトを無効化する
+        ApplyScriptEnabledStateForRole(extractedVisual, HasInputAuthority);
 
         if (_equippedArmBlade != null && !_equippedArmBlade.transform.IsChildOf(currentVisualObject.transform))
         {
@@ -584,6 +588,10 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
             {
                 _setupAnimatorField.SetValue(_playerSetup, extractedAnim);
             }
+            if (_combatSync != null && _combatSyncAnimatorField != null)
+            {
+                _combatSyncAnimatorField.SetValue(_combatSync, extractedAnim);
+            }
             if (_playerHealth != null && _healthAnimatorField != null)
             {
                 _healthAnimatorField.SetValue(_playerHealth, extractedAnim);
@@ -597,6 +605,26 @@ public class NetworkPlayerUpgrades : NetworkBehaviour
         if (_weaponAttack != null && _armBladeField != null)
         {
             _armBladeField.SetValue(_weaponAttack, _equippedArmBlade);
+        }
+    }
+
+    private void ApplyScriptEnabledStateForRole(GameObject targetRoot, bool isLocalPlayer)
+    {
+        if (targetRoot == null) return;
+
+        MonoBehaviour[] scripts = targetRoot.GetComponentsInChildren<MonoBehaviour>(true);
+        foreach (var script in scripts)
+        {
+            if (script == null) continue;
+            if (script is NetworkBehaviour) continue;
+
+            string ns = script.GetType().Namespace;
+            if (!string.IsNullOrEmpty(ns) && (ns.StartsWith("UnityEngine") || ns.StartsWith("TMPro") || ns.StartsWith("Fusion")))
+            {
+                continue;
+            }
+
+            script.enabled = isLocalPlayer;
         }
     }
 

@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class NetworkPlayerSetup : NetworkBehaviour
 {
@@ -19,6 +20,7 @@ public class NetworkPlayerSetup : NetworkBehaviour
     [Networked] private Quaternion SyncedRotation { get; set; }
     [Networked] private float SyncedSpeed { get; set; }
     [Networked] private NetworkBool SyncedIsSprinting { get; set; }
+    [Networked] private NetworkBool SyncedIsGrounded { get; set; }
 
     private bool _isInitialized = false;
 
@@ -43,7 +45,6 @@ public class NetworkPlayerSetup : NetworkBehaviour
 
         bool isLocalPlayer = HasInputAuthority;
 
-        // 1. 自分専用オブジェクトのON/OFF切り替え
         if (localOnlyObjects != null)
         {
             foreach (var obj in localOnlyObjects)
@@ -52,7 +53,6 @@ public class NetworkPlayerSetup : NetworkBehaviour
             }
         }
 
-        // 2. 手動指定されたスクリプトのON/OFF切り替え
         if (localOnlyComponents != null)
         {
             foreach (var comp in localOnlyComponents)
@@ -61,39 +61,31 @@ public class NetworkPlayerSetup : NetworkBehaviour
             }
         }
 
-        // 3. 自動安全装置：プレハブ内のローカル用自作スクリプト（移動・アニメーション入力・拾得など）をすべて自動で切り替え
         MonoBehaviour[] allScripts = GetComponentsInChildren<MonoBehaviour>(true);
         foreach (var script in allScripts)
         {
             if (script == null) continue;
-
-            // ネットワーク同期用スクリプト（NetworkBehaviour継承）は全端末で動かすため除外
             if (script is NetworkBehaviour) continue;
 
-            // Unity標準・TMPのコンポーネントは除外
             string ns = script.GetType().Namespace;
             if (!string.IsNullOrEmpty(ns) && (ns.StartsWith("UnityEngine") || ns.StartsWith("TMPro") || ns.StartsWith("Fusion")))
             {
                 continue;
             }
 
-            // それ以外の自作スクリプトは自分のキャラの時だけ有効化
             script.enabled = isLocalPlayer;
         }
 
-        // 4. Animator自体は全端末で必ず有効にしておく（Tポーズ防止）
         if (characterAnimator != null)
         {
             characterAnimator.enabled = true;
         }
 
-        // 5. Cameraと親階層（CameraParent）を自分だけ確実に有効化
         Camera[] cameras = GetComponentsInChildren<Camera>(true);
         foreach (var cam in cameras)
         {
             if (isLocalPlayer)
             {
-                // CameraParent等の親が非アクティブでも確実にONにする
                 Transform current = cam.transform;
                 while (current != null && current != transform)
                 {
@@ -115,7 +107,6 @@ public class NetworkPlayerSetup : NetworkBehaviour
             }
         }
 
-        // 6. 初期スポーン位置・向きを全端末で確実に適用する
         ApplyTransformSafely(SyncedPosition, SyncedRotation);
         _isInitialized = true;
 
@@ -146,11 +137,13 @@ public class NetworkPlayerSetup : NetworkBehaviour
         {
             float currentSpeed = 0f;
             bool currentSprint = false;
+            bool currentGrounded = true;
 
             if (characterAnimator != null)
             {
                 currentSpeed = characterAnimator.GetFloat("Speed");
                 currentSprint = characterAnimator.GetBool("IsSprinting");
+                currentGrounded = characterAnimator.GetBool("IsGrounded");
             }
 
             if (HasStateAuthority)
@@ -159,28 +152,47 @@ public class NetworkPlayerSetup : NetworkBehaviour
                 SyncedRotation = characterRoot.rotation;
                 SyncedSpeed = currentSpeed;
                 SyncedIsSprinting = currentSprint;
+                SyncedIsGrounded = currentGrounded;
             }
             else
             {
-                RPC_UpdateState(characterRoot.position, characterRoot.rotation, currentSpeed, currentSprint);
+                RPC_UpdateState(characterRoot.position, characterRoot.rotation, currentSpeed, currentSprint, currentGrounded);
             }
         }
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    private void RPC_UpdateState(Vector3 pos, Quaternion rot, float speed, NetworkBool isSprinting)
+    private void RPC_UpdateState(Vector3 pos, Quaternion rot, float speed, NetworkBool isSprinting, NetworkBool isGrounded)
     {
         SyncedPosition = pos;
         SyncedRotation = rot;
         SyncedSpeed = speed;
         SyncedIsSprinting = isSprinting;
+        SyncedIsGrounded = isGrounded;
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.All)]
+    private void RPC_TriggerJump()
+    {
+        if (HasInputAuthority) return;
+        if (characterAnimator != null)
+        {
+            characterAnimator.SetTrigger("Jump");
+        }
     }
 
     private void Update()
     {
         if (!_isInitialized) return;
 
-        if (!HasInputAuthority && characterRoot != null)
+        if (HasInputAuthority)
+        {
+            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && SyncedIsGrounded)
+            {
+                RPC_TriggerJump();
+            }
+        }
+        else if (characterRoot != null)
         {
             characterRoot.position = Vector3.Lerp(characterRoot.position, SyncedPosition, Time.deltaTime * 15f);
             characterRoot.rotation = Quaternion.Slerp(characterRoot.rotation, SyncedRotation, Time.deltaTime * 15f);
@@ -189,6 +201,7 @@ public class NetworkPlayerSetup : NetworkBehaviour
             {
                 characterAnimator.SetFloat("Speed", SyncedSpeed);
                 characterAnimator.SetBool("IsSprinting", SyncedIsSprinting);
+                characterAnimator.SetBool("IsGrounded", SyncedIsGrounded);
             }
         }
     }

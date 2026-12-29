@@ -850,6 +850,8 @@ GameObject:
   - component: {fileID: 2973692509413681289}
   - component: {fileID: 2774373059852818631}
   - component: {fileID: 8330121684032387882}
+  - component: {fileID: 2187941724226402702}
+  - component: {fileID: 5528839283774281400}
   m_Layer: 0
   m_Name: Enemy_JR1
   m_TagString: Enemy
@@ -975,6 +977,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 3.158249, z: 1.7202804}
   m_Center: {x: 0, y: 1.6509938, z: -0.21550953}
+--- !u!114 &2187941724226402702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7487912063064949683}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 311312695
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 5528839283774281400}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &5528839283774281400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7487912063064949683}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11d073388d3b46742bbb435c39397ef5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
 --- !u!1 &7773969060831602247
 GameObject:
   m_ObjectHideFlags: 0

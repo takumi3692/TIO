@@ -22,14 +22,12 @@ public class NetworkItemSync : NetworkBehaviour
 
         if (!HasInputAuthority)
         {
-            // 他人の分身キャラが自分の画面下のスロットUI色を変えてしまわないよう参照を外す
             FieldInfo slotImagesField = typeof(PlayerInventory).GetField("slotImages", BindingFlags.NonPublic | BindingFlags.Instance);
             if (slotImagesField != null)
             {
                 slotImagesField.SetValue(_inventory, null);
             }
 
-            // 他人のカメラは非表示のため、体の右手付近にお宝を表示する用の持ち位置を設定
             GameObject tpHold = new GameObject("ThirdPersonHoldPoint");
             tpHold.transform.SetParent(_inventory.transform, false);
             tpHold.transform.localPosition = thirdPersonHoldOffset;
@@ -42,7 +40,6 @@ public class NetworkItemSync : NetworkBehaviour
         }
         else
         {
-            // 自分のキャラでスロットUIが未割り当てなら、シーン内のInventoryCanvasから自動接続
             FieldInfo slotImagesField = typeof(PlayerInventory).GetField("slotImages", BindingFlags.NonPublic | BindingFlags.Instance);
             if (slotImagesField != null)
             {
@@ -74,14 +71,12 @@ public class NetworkItemSync : NetworkBehaviour
     {
         if (!HasInputAuthority || _inventory == null || Object == null || !Object.IsValid) return;
 
-        // 1. スロット切り替えの検知
         if (_inventory.SelectedSlot != _lastSelectedSlot)
         {
             _lastSelectedSlot = _inventory.SelectedSlot;
             RPC_SyncSelectSlot(_lastSelectedSlot);
         }
 
-        // 2. 新しく拾ったお宝・武器の検知
         PickupItem[] currentChildren = _inventory.GetComponentsInChildren<PickupItem>(true);
         HashSet<NetworkId> currentIds = new HashSet<NetworkId>();
 
@@ -97,7 +92,6 @@ public class NetworkItemSync : NetworkBehaviour
             {
                 if (netItem.IsHeld)
                 {
-                    // 他の人が先に拾っていた場合は即座に手放す（二重取得防止）
                     _inventory.DropItem();
                 }
                 else
@@ -109,7 +103,6 @@ public class NetworkItemSync : NetworkBehaviour
             }
         }
 
-        // 3. 手放した（ドロップ・投擲した）お宝・武器の検知
         List<NetworkId> releasedIds = new List<NetworkId>();
         foreach (var kvp in _heldItems)
         {
@@ -129,7 +122,6 @@ public class NetworkItemSync : NetworkBehaviour
 
             if (netItem != null)
             {
-                // バットの近接拾得コンポーネントがOFFになっていたら再有効化
                 UnityEngine.Behaviour batPickup = netItem.GetComponent("BatProximityPickup") as UnityEngine.Behaviour;
                 if (batPickup != null) batPickup.enabled = true;
 
@@ -137,6 +129,20 @@ public class NetworkItemSync : NetworkBehaviour
                 Vector3 velocity = (rb != null) ? rb.linearVelocity : Vector3.zero;
                 RPC_SyncReleaseToAll(id, slotIndex, netItem.transform.position, netItem.transform.rotation, velocity);
             }
+            else
+            {
+                // 武器の耐久値0でローカル破壊された場合はサーバー経由で全端末から消去する
+                RPC_RequestDespawnBrokenItem(id);
+            }
+        }
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    private void RPC_RequestDespawnBrokenItem(NetworkId itemId)
+    {
+        if (Runner != null && Runner.TryFindObject(itemId, out NetworkObject itemNetObj))
+        {
+            Runner.Despawn(itemNetObj);
         }
     }
 

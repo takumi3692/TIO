@@ -13,6 +13,8 @@ public class ShopNPCInteractable : NetworkBehaviour
         BlackMarket  // 闇商人（武器・アイテム購入）
     }
 
+    private static ShopNPCInteractable _activeOpenNpc;
+
     [Header("NPC種別設定")]
     [SerializeField] private NPCType npcType = NPCType.BlackMarket;
     [SerializeField] private Key interactKey = Key.E;
@@ -31,6 +33,15 @@ public class ShopNPCInteractable : NetworkBehaviour
     private Camera _localCamera;
     private Transform _localPlayerTransform;
     private FirstPersonController _localFpsController;
+    private WeaponAttack _localWeaponAttack;
+    private PlayerInventory _localInventory;
+    private PlayerPickup _localPickup;
+    private PlayerHealth _localHealth;
+
+    private bool _savedFpsEnabled = true;
+    private bool _savedWeaponAttackEnabled = true;
+    private bool _savedInventoryEnabled = true;
+    private bool _savedPickupEnabled = true;
 
     public override void Spawned()
     {
@@ -43,6 +54,15 @@ public class ShopNPCInteractable : NetworkBehaviour
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         _isSpawned = false;
+        if (_isWindowOpen)
+        {
+            _isWindowOpen = false;
+            RestoreLocalPlayerControls();
+        }
+        if (_activeOpenNpc == this)
+        {
+            _activeOpenNpc = null;
+        }
     }
 
     private void Update()
@@ -64,6 +84,13 @@ public class ShopNPCInteractable : NetworkBehaviour
             return;
         }
 
+        // 別のNPCのウィンドウが開いている間は反応しない
+        if (_activeOpenNpc != null)
+        {
+            SetPromptVisible(false);
+            return;
+        }
+
         bool canTalk = CheckLookingAtNPC();
         SetPromptVisible(canTalk);
 
@@ -75,13 +102,37 @@ public class ShopNPCInteractable : NetworkBehaviour
 
     public void OpenShopWindow()
     {
-        if (shopWindowPanel == null) return;
+        if (shopWindowPanel == null || _isWindowOpen) return;
+        if (_activeOpenNpc != null && _activeOpenNpc != this) return;
+
+        EnsureLocalPlayer();
 
         _isWindowOpen = true;
+        _activeOpenNpc = this;
         shopWindowPanel.SetActive(true);
         SetPromptVisible(false);
 
-        if (_localFpsController != null) _localFpsController.enabled = false;
+        if (_localFpsController != null)
+        {
+            _savedFpsEnabled = _localFpsController.enabled;
+            _localFpsController.enabled = false;
+        }
+        if (_localWeaponAttack != null)
+        {
+            _savedWeaponAttackEnabled = _localWeaponAttack.enabled;
+            _localWeaponAttack.enabled = false;
+        }
+        if (_localInventory != null)
+        {
+            _savedInventoryEnabled = _localInventory.enabled;
+            _localInventory.enabled = false;
+        }
+        if (_localPickup != null)
+        {
+            _savedPickupEnabled = _localPickup.enabled;
+            _localPickup.enabled = false;
+        }
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -94,11 +145,25 @@ public class ShopNPCInteractable : NetworkBehaviour
     public void CloseShopWindow()
     {
         if (shopWindowPanel != null) shopWindowPanel.SetActive(false);
+        if (_activeOpenNpc == this) _activeOpenNpc = null;
+
+        if (!_isWindowOpen) return;
         _isWindowOpen = false;
 
-        if (_localFpsController != null) _localFpsController.enabled = true;
+        RestoreLocalPlayerControls();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    private void RestoreLocalPlayerControls()
+    {
+        bool isDowned = _localHealth != null && (_localHealth.IsDowned || _localHealth.IsDead);
+        if (isDowned) return;
+
+        if (_localFpsController != null) _localFpsController.enabled = _savedFpsEnabled;
+        if (_localWeaponAttack != null) _localWeaponAttack.enabled = _savedWeaponAttackEnabled;
+        if (_localInventory != null) _localInventory.enabled = _savedInventoryEnabled;
+        if (_localPickup != null) _localPickup.enabled = _savedPickupEnabled;
     }
 
     private bool EnsureLocalPlayer()
@@ -112,6 +177,10 @@ public class ShopNPCInteractable : NetworkBehaviour
             {
                 _localCamera = p.GetComponentInChildren<Camera>(true);
                 _localFpsController = p.GetComponentInChildren<FirstPersonController>(true);
+                _localWeaponAttack = p.GetComponentInChildren<WeaponAttack>(true);
+                _localInventory = p.GetComponentInChildren<PlayerInventory>(true);
+                _localPickup = p.GetComponentInChildren<PlayerPickup>(true);
+                _localHealth = p.GetComponentInChildren<PlayerHealth>(true);
                 CharacterController cc = p.GetComponentInChildren<CharacterController>(true);
                 _localPlayerTransform = (cc != null) ? cc.transform : p.transform;
                 return _localCamera != null && _localPlayerTransform != null;
